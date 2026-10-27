@@ -90,10 +90,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
     }
 
     return Scaffold(
-      appBar: const AppAppBar(
-        title: 'Community Amenities',
-        subtitle: 'Banquet Hall, Swimming Pool & Sports Courts',
-      ),
+      appBar: const AppAppBar(title: 'Bookings'),
       body: RefreshIndicator(
         onRefresh: () async {
           await widget.state.loadAmenities();
@@ -107,8 +104,7 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const AppSectionHeader(
-                  title: 'Select Facility',
-                  subtitle: 'Tap to view slot availability and rules',
+                  title: 'Choose a facility',
                   padding: EdgeInsets.zero,
                 ),
                 AppSpacing.vGapSm,
@@ -117,8 +113,8 @@ class _AmenityBookingScreenState extends State<AmenityBookingScreen> {
                 else if (amenities.isEmpty)
                   const AppEmptyState(
                     icon: Icons.sports_tennis_rounded,
-                    title: 'No Amenities Available',
-                    message: 'No facilities registered in this society yet.',
+                    title: 'Nothing to book yet',
+                    message: 'Your society hasn\'t added any facilities.',
                   )
                 else
                   SizedBox(

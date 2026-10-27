@@ -768,7 +768,7 @@ class SocietyState extends ChangeNotifier {
     );
 
     try {
-      final created = await client.society.onboardNewSocietyWithAdmin(
+      final created = await dataSource.onboardNewSocietyWithAdmin(
         society,
         adminName,
         adminPhone,

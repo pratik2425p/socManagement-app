@@ -8,57 +8,53 @@ class HomeNavConfig {
       case UserRole.resident:
         return 'Resident';
       case UserRole.guard:
-        return 'Security Guard';
+        return 'Security';
       case UserRole.chairman:
-        return 'Society Admin';
+        return 'Chairman';
       case UserRole.committee:
         return 'Committee';
       case UserRole.accountant:
         return 'Accountant';
       case UserRole.admin:
-        return 'SaaS Admin';
+        return 'Admin';
     }
   }
 
+  /// Every item here must map to a distinct screen in `HomeScreen._buildBodyForRole`.
+  /// Roles with a single screen return one item, and the bottom bar is hidden.
   static List<BottomNavigationBarItem> getNavItemsForRole(UserRole role) {
     switch (role) {
       case UserRole.resident:
         return const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.folder_shared_outlined), label: 'Vault'),
-          BottomNavigationBarItem(icon: Icon(Icons.how_to_vote_outlined), label: 'Polling'),
-          BottomNavigationBarItem(icon: Icon(Icons.sports_tennis_rounded), label: 'Amenities'),
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.event_outlined), activeIcon: Icon(Icons.event_rounded), label: 'Bookings'),
+          BottomNavigationBarItem(icon: Icon(Icons.how_to_vote_outlined), activeIcon: Icon(Icons.how_to_vote_rounded), label: 'Polls'),
+          BottomNavigationBarItem(icon: Icon(Icons.description_outlined), activeIcon: Icon(Icons.description_rounded), label: 'Documents'),
         ];
 
       case UserRole.chairman:
       case UserRole.committee:
         return const [
-          BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Overview'),
-          BottomNavigationBarItem(icon: Icon(Icons.settings_suggest_rounded), label: 'Setup'),
-          BottomNavigationBarItem(icon: Icon(Icons.folder_shared_outlined), label: 'Vault'),
-          BottomNavigationBarItem(icon: Icon(Icons.how_to_vote_outlined), label: 'Polling'),
-          BottomNavigationBarItem(icon: Icon(Icons.security_update_good_rounded), label: 'Audit'),
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.how_to_vote_outlined), activeIcon: Icon(Icons.how_to_vote_rounded), label: 'Polls'),
+          BottomNavigationBarItem(icon: Icon(Icons.description_outlined), activeIcon: Icon(Icons.description_rounded), label: 'Documents'),
         ];
 
       case UserRole.guard:
         return const [
-          BottomNavigationBarItem(icon: Icon(Icons.security_rounded), label: 'Gate Console'),
-          BottomNavigationBarItem(icon: Icon(Icons.qr_code_scanner_rounded), label: 'Pass Scanner'),
-          BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: 'Daily Log'),
+          BottomNavigationBarItem(icon: Icon(Icons.shield_outlined), label: 'Gate'),
         ];
 
       case UserRole.accountant:
         return const [
-          BottomNavigationBarItem(icon: Icon(Icons.account_balance_rounded), label: 'Accounting'),
-          BottomNavigationBarItem(icon: Icon(Icons.receipt_long_rounded), label: 'Bills & Dues'),
-          BottomNavigationBarItem(icon: Icon(Icons.bar_chart_rounded), label: 'Ledger'),
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.menu_book_outlined), activeIcon: Icon(Icons.menu_book_rounded), label: 'Ledger'),
         ];
 
       case UserRole.admin:
         return const [
-          BottomNavigationBarItem(icon: Icon(Icons.dashboard_customize_rounded), label: 'SaaS Overview'),
-          BottomNavigationBarItem(icon: Icon(Icons.business_center_rounded), label: 'Subscriptions'),
-          BottomNavigationBarItem(icon: Icon(Icons.add_business_rounded), label: 'Onboard Society'),
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home_rounded), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.apartment_outlined), activeIcon: Icon(Icons.apartment_rounded), label: 'Societies'),
         ];
     }
   }

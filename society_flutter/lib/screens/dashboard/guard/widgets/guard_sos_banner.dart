@@ -42,7 +42,7 @@ class GuardSosBanner extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '🚨 EMERGENCY SOS: Flat ${sos.flatNumber}',
+                          'Emergency at flat ${sos.flatNumber}',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -80,7 +80,7 @@ class GuardSosBanner extends StatelessWidget {
                         icon: Icons.directions_run_rounded,
                         onPressed: () {
                           state.acknowledgeSos(sos.id!, state.currentUserName);
-                          AppSnackbar.showWarning(context, '🚨 Guard dispatched to Flat ${sos.flatNumber}!');
+                          AppSnackbar.showWarning(context, 'On the way to flat ${sos.flatNumber}');
                         },
                       ),
                     )

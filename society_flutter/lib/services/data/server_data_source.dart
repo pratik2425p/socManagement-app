@@ -214,6 +214,16 @@ class ServerDataSource implements SocietyDataSource {
       client.saasAdmin.createSubscription(subscription);
 
   @override
+  Future<Society> onboardNewSocietyWithAdmin(
+    Society society,
+    String adminName,
+    String adminPhone,
+    String adminEmail,
+    String planName,
+  ) =>
+      client.society.onboardNewSocietyWithAdmin(society, adminName, adminPhone, adminEmail, planName);
+
+  @override
   Future<UploadDescriptionResponse> getUploadDescription({
     required String fileName,
     required int fileSizeBytes,

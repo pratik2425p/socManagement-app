@@ -7,7 +7,7 @@ import '../../../../services/society_state.dart';
 void showNocCertificateModal(BuildContext context, SocietyState state, TenantNoc noc) {
   AppBottomSheet.show(
     context: context,
-    title: '📜 Society Tenancy NOC',
+    title: 'Tenancy NOC',
     subtitle: noc.nocNumber,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

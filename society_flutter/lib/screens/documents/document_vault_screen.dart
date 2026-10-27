@@ -5,7 +5,7 @@ import '../../services/society_state.dart';
 import 'widgets/document_viewer_dialog.dart';
 import 'widgets/upload_document_dialog.dart';
 
-/// Redesigned Society Document Vault & Meeting Minutes (MOM)
+/// Society documents and meeting minutes.
 class DocumentVaultScreen extends StatefulWidget {
   final SocietyState state;
   const DocumentVaultScreen({super.key, required this.state});
@@ -48,15 +48,15 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> with SingleTi
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Society Document Vault & AGM Records'),
+        title: const Text('Documents'),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.accentTeal,
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
           tabs: const [
-            Tab(icon: Icon(Icons.folder_shared_outlined), text: 'Official Documents'),
-            Tab(icon: Icon(Icons.groups_outlined), text: 'Meeting Minutes (MOM)'),
+            Tab(text: 'Files'),
+            Tab(text: 'Meeting minutes'),
           ],
         ),
       ),

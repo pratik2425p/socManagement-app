@@ -5,7 +5,7 @@ import 'widgets/accountant_approved_vouchers.dart';
 import 'widgets/accountant_balance_summary.dart';
 import 'widgets/accountant_general_ledger_view.dart';
 
-/// Redesigned Accountant & Ledger Dashboard (<180 lines)
+/// Accountant home: balances and approved vouchers waiting to be posted.
 class AccountantDashboard extends StatelessWidget {
   final SocietyState state;
   const AccountantDashboard({super.key, required this.state});
@@ -21,34 +21,41 @@ class AccountantDashboard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 1. Balance & Cash Snapshot (Responsive 4-column desktop, 2-column mobile)
-              const AppSectionHeader(
-                title: 'Society Financial Snapshot',
-                subtitle: 'Bank accounts, petty cash & billing reconciliation',
-                padding: EdgeInsets.zero,
-              ),
+              const AppSectionHeader(title: 'Balances', padding: EdgeInsets.zero),
               AppSpacing.vGapSm,
               AccountantBalanceSummary(state: state),
               AppSpacing.vGapXl,
-
-              // 2. Chairman-Approved Vouchers Ready to Post
               const AppSectionHeader(
-                title: 'Approved Vouchers (Awaiting Ledger Posting)',
-                subtitle: 'Requires Accountant authorization to generate balancing Journal Entries',
+                title: 'Ready to post',
+                subtitle: 'Approved by the chairman',
               ),
               AppSpacing.vGapSm,
               AccountantApprovedVouchers(state: state),
-              AppSpacing.vGapXl,
-
-              // 3. Real-Time General Ledger
-              const AppSectionHeader(
-                title: 'Double-Entry General Ledger (JE-xxx)',
-                subtitle: 'Immutable statutory journal entries and audit records',
-              ),
-              AppSpacing.vGapSm,
-              AccountantGeneralLedgerView(state: state),
               AppSpacing.vGapXxl,
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full general ledger, shown as its own tab for accountants.
+class AccountantLedgerScreen extends StatelessWidget {
+  final SocietyState state;
+  const AccountantLedgerScreen({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: const AppAppBar(title: 'Ledger'),
+      body: RefreshIndicator(
+        onRefresh: () => state.fetchInitialData(),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          padding: AppSpacing.screenPadding,
+          child: ResponsiveContainer(
+            child: AccountantGeneralLedgerView(state: state),
           ),
         ),
       ),

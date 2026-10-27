@@ -11,8 +11,7 @@ void showPaymentReceiptModal(
 }) {
   AppBottomSheet.show(
     context: context,
-    title: '🧾 Maintenance Payment Receipt',
-    subtitle: 'Auto-reconciled with Double-Entry General Ledger',
+    title: 'Payment receipt',
     child: _ReceiptContent(record: record, bill: bill, state: state),
   );
 }

@@ -16,17 +16,17 @@ class RoleSelectorChips extends StatelessWidget {
   String _getRoleDisplayName(UserRole role) {
     switch (role) {
       case UserRole.resident:
-        return '🏠 Resident';
+        return 'Resident';
       case UserRole.guard:
-        return '🛡️ Guard';
+        return 'Guard';
       case UserRole.chairman:
-        return '🏛️ Chairman';
+        return 'Chairman';
       case UserRole.committee:
-        return '👥 Committee';
+        return 'Committee';
       case UserRole.accountant:
-        return '📊 Accountant';
+        return 'Accountant';
       case UserRole.admin:
-        return '🌐 SaaS Admin';
+        return 'Admin';
     }
   }
 

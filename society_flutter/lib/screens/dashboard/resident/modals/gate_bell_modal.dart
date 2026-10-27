@@ -13,7 +13,7 @@ class GateBellModal {
   }) {
     return AppBottomSheet.show(
       context: context,
-      title: '🔔 Visitor at Gatehouse',
+      title: 'Visitor at the gate',
       subtitle: 'Flat ${event.flatNumber} • Awaiting entry permission',
       child: _GateBellModalContent(event: event, state: state),
     );

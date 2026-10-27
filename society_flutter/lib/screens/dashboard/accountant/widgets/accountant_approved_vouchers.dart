@@ -24,7 +24,7 @@ class AccountantApprovedVouchers extends StatelessWidget {
               Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 36),
               AppSpacing.vGapSm,
               Text(
-                'All Approved Vouchers Posted! 🎉',
+                'Nothing to post',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               Text(
@@ -79,7 +79,7 @@ class AccountantApprovedVouchers extends StatelessWidget {
                 children: [
                   const AppStatusChip.success(label: 'CHAIRMAN APPROVED'),
                   AppButton.secondary(
-                    label: 'Post to Double-Entry Ledger',
+                    label: 'Post to ledger',
                     icon: Icons.account_balance_wallet_rounded,
                     height: 38,
                     onPressed: () {

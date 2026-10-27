@@ -9,7 +9,7 @@ import 'widgets/guard_passcode_verifier.dart';
 import 'widgets/guard_sos_banner.dart';
 import 'widgets/guard_visitor_card.dart';
 
-/// Redesigned Security Guard Console (<220 lines)
+/// Security guard gate screen.
 class GuardDashboard extends StatefulWidget {
   final SocietyState state;
   const GuardDashboard({super.key, required this.state});
@@ -24,7 +24,6 @@ class _GuardDashboardState extends State<GuardDashboard> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final allVisitors = state.visitors;
 
     final filteredVisitors = allVisitors.where((v) {
@@ -46,71 +45,13 @@ class _GuardDashboardState extends State<GuardDashboard> {
               // 1. Emergency Siren Alert Banner (if active)
               GuardSosBanner(state: state),
 
-              // 2. Gate Status Card
-              Container(
-                padding: AppSpacing.insetAllMd,
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.surfaceElevatedDark : AppColors.primaryNavy,
-                  borderRadius: AppRadii.borderLg,
-                ),
-                child: Row(
-                  children: [
-                    const AppAvatar(
-                      name: 'G1',
-                      radius: 20,
-                      backgroundColor: Colors.white24,
-                      foregroundColor: Colors.white,
-                    ),
-                    AppSpacing.hGapMd,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Main Security Gate 1',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
-                          ),
-                          Text(
-                            'Duty Guard: ${state.currentUserName}',
-                            style: const TextStyle(color: Colors.white70, fontSize: 11),
-                          ),
-                        ],
-                      ),
-                    ),
-                    PressScale(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => GuardPassScannerScreen(state: state)),
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentTeal,
-                          borderRadius: AppRadii.borderSm,
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.qr_code_scanner_rounded, size: 16, color: Color(0xFF0F172A)),
-                            SizedBox(width: 4),
-                            Text('Scan QR Pass', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold, fontSize: 11)),
-                          ],
-                        ),
-                      ),
-                    ),
-                    AppSpacing.hGapSm,
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: AppColors.success,
-                        borderRadius: AppRadii.borderSm,
-                      ),
-                      child: const Text(
-                        'GATE ACTIVE',
-                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
+              AppButton.primary(
+                label: 'Scan visitor pass',
+                icon: Icons.qr_code_scanner_rounded,
+                isFullWidth: true,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => GuardPassScannerScreen(state: state)),
                 ),
               ),
               AppSpacing.vGapLg,
@@ -129,8 +70,8 @@ class _GuardDashboardState extends State<GuardDashboard> {
               AppSpacing.vGapXl,
 
               // 5. Visitor Filter Tabs
-              AppSectionHeader(
-                title: 'Visitor Log (${filteredVisitors.length})',
+              const AppSectionHeader(
+                title: 'Visitors today',
                 padding: EdgeInsets.zero,
               ),
               AppSpacing.vGapSm,
@@ -154,8 +95,8 @@ class _GuardDashboardState extends State<GuardDashboard> {
               if (filteredVisitors.isEmpty)
                 const AppEmptyState(
                   icon: Icons.shield_outlined,
-                  title: 'No Visitors in Category',
-                  message: 'No entries currently match this filter.',
+                  title: 'No visitors here',
+                  message: 'Try a different filter.',
                 )
               else
                 ...filteredVisitors.map((v) => GuardVisitorCard(entry: v, state: state)),

@@ -66,7 +66,7 @@ class ChairmanVoucherQueue extends StatelessWidget {
               Icon(Icons.task_alt_rounded, color: AppColors.success, size: 36),
               AppSpacing.vGapSm,
               Text(
-                'All Expense Vouchers Reviewed! 🎉',
+                'Nothing to approve',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               Text(

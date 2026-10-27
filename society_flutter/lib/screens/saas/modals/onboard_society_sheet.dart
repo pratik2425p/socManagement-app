@@ -109,21 +109,18 @@ class _OnboardSocietySheetState extends State<OnboardSocietySheet> {
         setState(() => _isSubmitting = false);
         if (soc != null) {
           Navigator.of(context).pop();
-          AppSnackbar.showSuccess(
-            context,
-            'Society "${soc.name}" successfully onboarded and activated!',
-          );
+          AppSnackbar.showSuccess(context, '${soc.name} added');
         } else {
           AppSnackbar.showError(
             context,
-            'Failed to onboard society. Please check your inputs.',
+            "Couldn't add the society. Check your connection and try again.",
           );
         }
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        AppSnackbar.showError(context, 'Error onboarding society: $e');
+        AppSnackbar.showError(context, "Couldn't add the society. Please try again.");
       }
     }
   }

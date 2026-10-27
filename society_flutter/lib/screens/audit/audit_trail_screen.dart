@@ -49,7 +49,6 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final allLogs = widget.state.auditLogs;
 
     final filteredLogs = _selectedCategory == 'All'
@@ -57,39 +56,10 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
         : allLogs.where((l) => _categoryLabel(l.category) == _selectedCategory).toList();
 
     return Scaffold(
-      appBar: const AppAppBar(
-        title: 'Society Compliance Audit Trail',
-        subtitle: 'Statutory log of financial, security & governance actions',
-      ),
+      appBar: const AppAppBar(title: 'Activity log'),
       body: ResponsiveContainer(
         child: Column(
           children: [
-            // Compliance Banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: isDark ? AppColors.surfaceElevatedDark : const Color(0xFFF1F5F9),
-              child: Row(
-                children: [
-                  const Icon(Icons.security_rounded, size: 20, color: AppColors.accentTeal),
-                  AppSpacing.hGapMd,
-                  Expanded(
-                    child: Text(
-                      'Immutable Audit Trail: All voucher executions, gate check-ins, NOCs, and secret ballots are timestamped.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
-                      ),
-                    ),
-                  ),
-                  AppSpacing.hGapSm,
-                  AppStatusChip(
-                    label: '${allLogs.length} EVENTS',
-                    variant: AppStatusVariant.info,
-                  ),
-                ],
-              ),
-            ),
 
             // Category Chips Bar
             SingleChildScrollView(

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:society_client/society_client.dart';
 import '../../../../core/core.dart';
-import '../../../../services/data/demo_data_source.dart';
 import '../../../../services/society_state.dart';
 import 'modals/digital_gate_pass_modal.dart';
 import 'modals/emergency_sos_modal.dart';
@@ -13,7 +12,22 @@ import 'widgets/resident_greeting_card.dart';
 import 'widgets/resident_pending_approvals.dart';
 import 'widgets/resident_quick_actions.dart';
 
-/// Redesigned Modular Resident Dashboard (<260 lines)
+String _visitorStatusLabel(VisitorStatus status) => switch (status) {
+      VisitorStatus.expected => 'Expected',
+      VisitorStatus.waitingApproval => 'Waiting',
+      VisitorStatus.approved => 'Approved',
+      VisitorStatus.inside => 'Inside',
+      VisitorStatus.exited => 'Left',
+      VisitorStatus.rejected => 'Denied',
+    };
+
+String _complaintStatusLabel(ComplaintStatus status) => switch (status) {
+      ComplaintStatus.open => 'Open',
+      ComplaintStatus.inProgress => 'In progress',
+      ComplaintStatus.resolved => 'Resolved',
+      ComplaintStatus.closed => 'Closed',
+    };
+
 class ResidentDashboard extends StatelessWidget {
   final SocietyState state;
   const ResidentDashboard({super.key, required this.state});
@@ -37,38 +51,6 @@ class ResidentDashboard extends StatelessWidget {
             ResidentGreetingCard(state: state),
             AppSpacing.vGapMd,
 
-            // Demo Mode Gate Bell Simulator Quick Action
-            if (AppConfig.isDemoMode && state.dataSource is DemoDataSource) ...[
-              PressScale(
-                onTap: () {
-                  (state.dataSource as DemoDataSource).simulateVisitorArrival();
-                  AppSnackbar.showInfo(context, '🔔 Simulated visitor arrival! Ringing Flat A-101 Gate Bell...');
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentTeal.withValues(alpha: 0.12),
-                    borderRadius: AppRadii.borderMd,
-                    border: Border.all(color: AppColors.accentTeal.withValues(alpha: 0.3)),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.doorbell_rounded, color: AppColors.accentTeal, size: 20),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Simulate Gate Bell Ringing (Demo Test)',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.accentTealDark),
-                        ),
-                      ),
-                      Icon(Icons.play_circle_fill_rounded, color: AppColors.accentTeal, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-
             // 2. Active SOS Siren Banner (if triggered)
             if (activeSos.isNotEmpty) ...[
               AppCard(
@@ -85,12 +67,12 @@ class ResidentDashboard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'EMERGENCY SOS ACTIVE: Flat ${activeSos.first.flatNumber}',
+                            'Emergency at flat ${activeSos.first.flatNumber}',
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.errorDark),
                           ),
-                          Text(
-                            'Category: ${activeSos.first.emergencyType.name.toUpperCase()} • Security dispatched',
-                            style: const TextStyle(fontSize: 11, color: AppColors.errorDark),
+                          const Text(
+                            'Security has been alerted',
+                            style: TextStyle(fontSize: 11, color: AppColors.errorDark),
                           ),
                         ],
                       ),
@@ -119,16 +101,16 @@ class ResidentDashboard extends StatelessWidget {
 
             // 6. Recent Visitors
             AppSectionHeader(
-              title: 'Recent Visitors (${myVisitors.length})',
-              actionLabel: '+ Pre-Approve',
+              title: 'My visitors',
+              actionLabel: 'Invite guest',
               onAction: () => showPreApproveVisitorModal(context, state),
             ),
             AppSpacing.vGapSm,
             if (myVisitors.isEmpty)
               const AppEmptyState(
                 icon: Icons.person_off_outlined,
-                title: 'No Visitors Yet',
-                message: 'Generate a 4-digit PIN gatepass for friends, delivery, or cabs.',
+                title: 'No visitors yet',
+                message: 'Invite a guest to give them a gate code.',
               )
             else
               ...myVisitors.take(4).map((v) {
@@ -154,14 +136,14 @@ class ResidentDashboard extends StatelessWidget {
                             Text(v.visitorName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             const SizedBox(height: 2),
                             Text(
-                              'Passcode: ${v.passcode ?? "N/A"} • ${v.purpose}',
+                              v.passcode != null ? 'Code ${v.passcode} · ${v.purpose}' : v.purpose,
                               style: const TextStyle(fontSize: 11, color: Colors.grey),
                             ),
                           ],
                         ),
                       ),
                       AppStatusChip(
-                        label: v.status.name,
+                        label: _visitorStatusLabel(v.status),
                         variant: v.status == VisitorStatus.inside
                             ? AppStatusVariant.success
                             : (v.status == VisitorStatus.waitingApproval
@@ -175,13 +157,13 @@ class ResidentDashboard extends StatelessWidget {
             AppSpacing.vGapXl,
 
             // 7. Society Circulars & Notices
-            const AppSectionHeader(title: 'Society Circulars & Notices'),
+            const AppSectionHeader(title: 'Notices'),
             AppSpacing.vGapSm,
             if (state.notices.isEmpty)
               const AppEmptyState(
                 icon: Icons.notifications_none_rounded,
-                title: 'No Circulars',
-                message: 'No official announcements broadcasted by the committee.',
+                title: 'No notices',
+                message: 'Notices from the committee will show up here.',
               )
             else
               ...state.notices.take(3).map((notice) {
@@ -204,10 +186,7 @@ class ResidentDashboard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (isUrgent)
-                            const AppStatusChip.warning(label: 'URGENT')
-                          else
-                            const AppStatusChip.info(label: 'CIRCULAR'),
+                          if (isUrgent) const AppStatusChip.warning(label: 'Urgent'),
                         ],
                       ),
                       AppSpacing.vGapXs,
@@ -217,7 +196,7 @@ class ResidentDashboard extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'By: ${notice.postedByName} • ${notice.postedAt.day}/${notice.postedAt.month}/${notice.postedAt.year}',
+                        '${notice.postedByName} · ${notice.postedAt.day}/${notice.postedAt.month}/${notice.postedAt.year}',
                         style: const TextStyle(fontSize: 10, color: Colors.grey),
                       ),
                     ],
@@ -228,16 +207,16 @@ class ResidentDashboard extends StatelessWidget {
 
             // 8. My Raised Complaints
             AppSectionHeader(
-              title: 'My Complaints (${myComplaints.length})',
-              actionLabel: 'Raise Ticket',
+              title: 'My complaints',
+              actionLabel: 'New complaint',
               onAction: () => showRaiseComplaintModal(context, state),
             ),
             AppSpacing.vGapSm,
             if (myComplaints.isEmpty)
               const AppEmptyState(
                 icon: Icons.support_agent_rounded,
-                title: 'No Active Complaints',
-                message: 'Have an issue? Tap Raise Ticket to notify society staff.',
+                title: 'No complaints',
+                message: 'Something not working? Let the society office know.',
               )
             else
               ...myComplaints.take(3).map((c) {
@@ -251,12 +230,12 @@ class ResidentDashboard extends StatelessWidget {
                           children: [
                             Text(c.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             const SizedBox(height: 2),
-                            Text('Category: ${c.category}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                            Text(c.category, style: const TextStyle(fontSize: 11, color: Colors.grey)),
                           ],
                         ),
                       ),
                       AppStatusChip(
-                        label: c.status.name,
+                        label: _complaintStatusLabel(c.status),
                         variant: c.status == ComplaintStatus.resolved
                             ? AppStatusVariant.success
                             : AppStatusVariant.warning,
@@ -269,7 +248,7 @@ class ResidentDashboard extends StatelessWidget {
 
             // 9. Emergency SOS Trigger Button
             AppButton.destructive(
-              label: 'TRIGGER EMERGENCY SOS ALARM',
+              label: 'Emergency SOS',
               icon: Icons.emergency_rounded,
               isFullWidth: true,
               onPressed: () => showEmergencySosModal(context, state),

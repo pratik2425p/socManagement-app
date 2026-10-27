@@ -68,6 +68,13 @@ abstract class SocietyDataSource {
   Future<SosAlert?> acknowledgeSos(int alertId, String guardName);
   Future<SosAlert?> resolveSos(int alertId, String resolverName, String notes);
   Future<SocietySubscription> createSubscription(SocietySubscription subscription);
+  Future<Society> onboardNewSocietyWithAdmin(
+    Society society,
+    String adminName,
+    String adminPhone,
+    String adminEmail,
+    String planName,
+  );
   Future<UploadDescriptionResponse> getUploadDescription({required String fileName, required int fileSizeBytes, required String category});
   Future<SocietyDocument> saveDocument({
     required String title,

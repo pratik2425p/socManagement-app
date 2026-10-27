@@ -6,7 +6,7 @@ import '../../../../core/core.dart';
 void showDigitalGatePassModal(BuildContext context, VisitorEntry entry) {
   AppBottomSheet.show(
     context: context,
-    title: '🛡️ Digital Gate Pass',
+    title: 'Gate pass',
     subtitle: 'Share this passcode with your guest or delivery agent',
     child: DigitalGatePassContent(entry: entry),
   );

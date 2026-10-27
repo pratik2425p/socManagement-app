@@ -6,7 +6,7 @@ import '../../../../services/society_state.dart';
 void showEmergencySosModal(BuildContext context, SocietyState state) {
   AppBottomSheet.show(
     context: context,
-    title: '🚨 Emergency SOS Alarm',
+    title: 'Emergency SOS',
     subtitle: 'Alerts Main Security Gate & Society Chairman immediately',
     child: _SosModalContent(state: state),
   );
@@ -55,7 +55,7 @@ class _SosModalContentState extends State<_SosModalContent> {
       Navigator.pop(context);
       AppSnackbar.showError(
         context,
-        '🚨 Emergency SOS Dispatched! Security guard has been alerted.',
+        'Security has been alerted',
       );
     }
   }

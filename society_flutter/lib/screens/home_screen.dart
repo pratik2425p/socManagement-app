@@ -3,7 +3,6 @@ import 'package:society_client/society_client.dart';
 import '../core/core.dart';
 import '../services/society_state.dart';
 import 'amenities/amenity_booking_screen.dart';
-import 'audit/audit_trail_screen.dart';
 import 'dashboard/accountant_dashboard.dart';
 import 'dashboard/chairman_dashboard.dart';
 import 'dashboard/guard_dashboard.dart';
@@ -11,7 +10,6 @@ import 'dashboard/resident_dashboard.dart';
 import 'dashboard/saas_admin_dashboard.dart';
 import 'documents/document_vault_screen.dart';
 import 'home/home_nav_config.dart';
-import 'onboarding/society_setup_wizard_screen.dart';
 import 'polling/polling_screen.dart';
 import 'profile/user_management_sheet.dart';
 import 'saas/super_admin_portal_screen.dart';
@@ -55,57 +53,97 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Widget _buildBodyForRole(UserRole role) {
+  Widget _buildBodyForRole(UserRole role, int index) {
+    final state = widget.state;
     switch (role) {
       case UserRole.resident:
-        switch (_currentIndex) {
-          case 0:
-            return ResidentDashboard(state: widget.state);
-          case 1:
-            return DocumentVaultScreen(state: widget.state);
-          case 2:
-            return PollingScreen(state: widget.state);
-          case 3:
-            return AmenityBookingScreen(state: widget.state);
-          default:
-            return ResidentDashboard(state: widget.state);
-        }
+        return switch (index) {
+          1 => AmenityBookingScreen(state: state),
+          2 => PollingScreen(state: state),
+          3 => DocumentVaultScreen(state: state),
+          _ => ResidentDashboard(state: state),
+        };
 
       case UserRole.chairman:
       case UserRole.committee:
-        switch (_currentIndex) {
-          case 0:
-            return ChairmanDashboard(state: widget.state);
-          case 1:
-            return SocietySetupWizardScreen(state: widget.state);
-          case 2:
-            return DocumentVaultScreen(state: widget.state);
-          case 3:
-            return PollingScreen(state: widget.state);
-          case 4:
-            return AuditTrailScreen(state: widget.state);
-          default:
-            return ChairmanDashboard(state: widget.state);
-        }
+        return switch (index) {
+          1 => PollingScreen(state: state),
+          2 => DocumentVaultScreen(state: state),
+          _ => ChairmanDashboard(state: state),
+        };
 
       case UserRole.guard:
-        return GuardDashboard(state: widget.state);
+        return GuardDashboard(state: state);
 
       case UserRole.accountant:
-        return AccountantDashboard(state: widget.state);
+        return switch (index) {
+          1 => AccountantLedgerScreen(state: state),
+          _ => AccountantDashboard(state: state),
+        };
 
       case UserRole.admin:
-        switch (_currentIndex) {
-          case 0:
-            return SaasAdminDashboard(state: widget.state);
-          case 1:
-            return SuperAdminPortalScreen(state: widget.state);
-          case 2:
-            return SocietySetupWizardScreen(state: widget.state);
-          default:
-            return SaasAdminDashboard(state: widget.state);
-        }
+        return switch (index) {
+          1 => SuperAdminPortalScreen(state: state),
+          _ => SaasAdminDashboard(state: state),
+        };
     }
+  }
+
+  PreferredSizeWidget _buildHomeAppBar(SocietyState state, bool isDark) {
+    final isAdmin = state.currentRole == UserRole.admin;
+    final roleLabel = HomeNavConfig.getRoleLabel(state.currentRole);
+    final subtitle = state.currentUserName.isNotEmpty
+        ? '${state.currentUserName} · $roleLabel'
+        : roleLabel;
+
+    return AppBar(
+      elevation: 0,
+      titleSpacing: AppSpacing.lg,
+      backgroundColor: isDark ? AppColors.surfaceDark : AppColors.primaryNavy,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            isAdmin
+                ? 'SocietyOS Admin'
+                : (state.societyName.isNotEmpty ? state.societyName : 'My Society'),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.75)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+      actions: [
+        if (state.activeSosAlerts.isNotEmpty)
+          IconButton(
+            tooltip: 'Emergency in progress',
+            icon: const Icon(Icons.emergency_rounded, color: Colors.amberAccent, size: 26),
+            onPressed: () => showUserManagementSheet(context, state),
+          ),
+        DemoRibbonBadge(state: state),
+        Padding(
+          padding: const EdgeInsets.only(right: 14, left: 4),
+          child: InkWell(
+            onTap: () => showUserManagementSheet(context, state),
+            borderRadius: AppRadii.borderFull,
+            child: AppAvatar(
+              name: state.currentUserName,
+              radius: 18,
+              hasBorder: true,
+              backgroundColor: AppColors.accentTeal,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -128,86 +166,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final isWide = context.isWide;
     final navItems = HomeNavConfig.getNavItemsForRole(state.currentRole);
     final safeIndex = _currentIndex < navItems.length ? _currentIndex : 0;
+    final hasNav = navItems.length > 1;
+    final body = _buildBodyForRole(state.currentRole, safeIndex);
 
     return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        titleSpacing: AppSpacing.lg,
-        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.primaryNavy,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              state.currentRole == UserRole.admin
-                  ? 'SaaS Super Admin Platform'
-                  : (state.societyName.isNotEmpty ? state.societyName : 'Housing Society'),
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                const Icon(Icons.circle, size: 7, color: AppColors.success),
-                AppSpacing.hGapXs,
-                Expanded(
-                  child: Text(
-                    state.currentRole == UserRole.admin
-                        ? 'Global Multi-Tenant SaaS'
-                        : '${state.currentSociety?.code != null && state.currentSociety!.code.isNotEmpty ? "Reg: ${state.currentSociety!.code} • " : ""}${state.currentUserName.isNotEmpty ? "${state.currentUserName} (${HomeNavConfig.getRoleLabel(state.currentRole)})" : HomeNavConfig.getRoleLabel(state.currentRole)}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          // Active Emergency SOS Siren Icon (if active emergency in society)
-          if (state.activeSosAlerts.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: IconButton(
-                tooltip: 'Emergency SOS Alert Active!',
-                icon: const Icon(
-                  Icons.emergency_rounded,
-                  color: Colors.amberAccent,
-                  size: 26,
-                ),
-                onPressed: () => showUserManagementSheet(context, state),
-              ),
-            ),
-
-          // Demo Mode Controller Badge (visible only in Demo mode)
-          DemoRibbonBadge(state: state),
-
-          // User Profile & Persona Switcher Avatar
-          Padding(
-            padding: const EdgeInsets.only(right: 14, left: 4),
-            child: InkWell(
-              onTap: () => showUserManagementSheet(context, state),
-              borderRadius: AppRadii.borderFull,
-              child: AppAvatar(
-                name: state.currentUserName,
-                radius: 18,
-                hasBorder: true,
-                backgroundColor: AppColors.accentTeal,
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: isWide
+      // Other tabs render their own titled app bar, so the shell bar is only shown on Home.
+      appBar: safeIndex == 0 ? _buildHomeAppBar(state, isDark) : null,
+      body: isWide && hasNav
           ? Row(
               children: [
                 NavigationRail(
@@ -218,12 +183,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   selectedIconTheme: const IconThemeData(color: AppColors.accentTeal),
                   selectedLabelTextStyle: const TextStyle(
                     color: AppColors.accentTeal,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
                   unselectedLabelTextStyle: TextStyle(
                     color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
-                    fontSize: 11,
+                    fontSize: 12,
                   ),
                   destinations: navItems
                       .map(
@@ -240,19 +205,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: 1,
                   color: isDark ? AppColors.borderDark : AppColors.borderLight,
                 ),
-                Expanded(
-                  child: ResponsiveContainer(
-                    child: _buildBodyForRole(state.currentRole),
-                  ),
-                ),
+                Expanded(child: ResponsiveContainer(child: body)),
               ],
             )
-          : _buildBodyForRole(state.currentRole),
-      bottomNavigationBar: isWide
+          : body,
+      bottomNavigationBar: isWide || !hasNav
           ? null
           : BottomNavigationBar(
               currentIndex: safeIndex,
               onTap: (idx) => setState(() => _currentIndex = idx),
+              type: BottomNavigationBarType.fixed,
               items: navItems,
             ),
     );

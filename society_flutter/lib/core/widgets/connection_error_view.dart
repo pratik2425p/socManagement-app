@@ -72,7 +72,7 @@ class _ConnectionErrorViewState extends State<ConnectionErrorView> {
                   AppSpacing.vGapSm,
                   Text(
                     widget.state.connectionErrorMessage ??
-                        'Could not establish a connection to the Serverpod backend. Please check your network or verify the server is running on port 8080.',
+                        "We couldn't reach the server. Check your internet connection and try again.",
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.5,

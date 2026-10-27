@@ -76,10 +76,10 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
                     border: OutlineInputBorder(borderRadius: AppRadii.borderMd),
                   ),
                   items: const [
-                    DropdownMenuItem(value: UserRole.resident, child: Text('🏠 Flat Owner / Resident')),
-                    DropdownMenuItem(value: UserRole.committee, child: Text('👥 Committee Member')),
-                    DropdownMenuItem(value: UserRole.guard, child: Text('🛡️ Security Guard')),
-                    DropdownMenuItem(value: UserRole.accountant, child: Text('📊 Accountant')),
+                    DropdownMenuItem(value: UserRole.resident, child: Text('Resident')),
+                    DropdownMenuItem(value: UserRole.committee, child: Text('Committee member')),
+                    DropdownMenuItem(value: UserRole.guard, child: Text('Security guard')),
+                    DropdownMenuItem(value: UserRole.accountant, child: Text('Accountant')),
                   ],
                   onChanged: (val) {
                     if (val != null) setDialogState(() => selectedRole = val);
@@ -136,7 +136,7 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
 
     return Scaffold(
       appBar: AppAppBar(
-        title: 'Member Invitations Engine',
+        title: 'Invite members',
         subtitle: 'Onboard flat owners, tenants & committee members',
         actions: [
           IconButton(

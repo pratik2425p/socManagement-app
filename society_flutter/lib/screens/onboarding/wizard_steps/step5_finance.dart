@@ -21,7 +21,7 @@ class Step5Finance extends StatelessWidget {
       children: [
         const AppSectionHeader(
           title: 'Automated Billing & Tariff Rules',
-          subtitle: 'Used by the 24-hr Serverpod BillingScheduler background service',
+          subtitle: 'Used to generate monthly maintenance bills',
           padding: EdgeInsets.zero,
         ),
         AppSpacing.vGapMd,

@@ -244,4 +244,41 @@ abstract class DemoDataSourceBase extends DemoDataStorage {
     subscriptions.insert(0, subscription);
     return subscription;
   }
+
+  /// Mirrors `SocietyEndpoint.onboardNewSocietyWithAdmin` on the server.
+  @override
+  Future<Society> onboardNewSocietyWithAdmin(
+    Society society,
+    String adminName,
+    String adminPhone,
+    String adminEmail,
+    String planName,
+  ) async {
+    final nextId = societies.fold<int>(0, (maxId, s) => (s.id ?? 0) > maxId ? s.id! : maxId) + 1;
+    final created = society.copyWith(id: nextId);
+    societies.insert(0, created);
+
+    final plan = planName.toLowerCase();
+    await createSubscription(
+      SocietySubscription(
+        societyId: nextId,
+        societyName: created.name,
+        tier: plan.contains('enterprise')
+            ? SubscriptionTier.enterprise
+            : (plan.contains('pro') || plan.contains('standard'))
+                ? SubscriptionTier.pro
+                : SubscriptionTier.starter,
+        flatCount: created.totalFlats,
+        ratePerFlat: 25.0,
+        monthlyTotal: created.totalFlats * 25.0,
+        billingCycle: 'monthly',
+        status: 'active',
+        nextRenewalDate: DateTime.now().add(const Duration(days: 365)),
+        contactEmail: adminEmail.split('#').first.trim(),
+        contactPhone: adminPhone,
+        createdAt: DateTime.now(),
+      ),
+    );
+    return created;
+  }
 }

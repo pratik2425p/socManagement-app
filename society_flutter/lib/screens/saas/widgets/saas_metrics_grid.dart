@@ -12,93 +12,62 @@ class SaasMetricsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final valueStyle = TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.bold,
+      color: AppColors.textPrimary(context),
+    );
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 500;
-        final cardWidth = isWide
-            ? (constraints.maxWidth - (AppSpacing.sm * 3)) / 4
-            : (constraints.maxWidth - AppSpacing.sm) / 2;
+        final thirdWidth = (constraints.maxWidth - (AppSpacing.sm * 2)) / 3;
+        final halfWidth = (constraints.maxWidth - AppSpacing.sm) / 2;
 
         return Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
             SizedBox(
-              width: cardWidth,
+              width: isWide ? thirdWidth : constraints.maxWidth,
               child: AppMetricTile(
-                title: 'MRR Revenue',
+                title: 'Monthly revenue',
                 value: AppCurrencyFormatter.format(metrics.monthlyRecurringRevenue),
                 valueWidget: AnimatedCountUp.currency(
                   endValue: metrics.monthlyRecurringRevenue,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: valueStyle,
                 ),
-                trailing: SparklineChart(
-                  data: [
-                    metrics.monthlyRecurringRevenue * 0.75,
-                    metrics.monthlyRecurringRevenue * 0.82,
-                    metrics.monthlyRecurringRevenue * 0.88,
-                    metrics.monthlyRecurringRevenue * 0.94,
-                    metrics.monthlyRecurringRevenue,
-                  ],
-                  lineColor: AppColors.success,
-                  width: 48,
-                  height: 24,
-                ),
-                subtitle: 'Monthly recurring',
                 icon: Icons.currency_rupee_rounded,
                 accentColor: AppColors.success,
               ),
             ),
             SizedBox(
-              width: cardWidth,
+              width: isWide ? thirdWidth : halfWidth,
               child: AppMetricTile(
-                title: 'Managed Units',
-                value: '${metrics.totalManagedFlats}',
-                valueWidget: AnimatedCountUp(
-                  endValue: metrics.totalManagedFlats.toDouble(),
-                  decimalPlaces: 0,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(context),
-                  ),
-                ),
-                subtitle: 'Active apartments',
-                icon: Icons.apartment_rounded,
-                accentColor: AppColors.primaryNavy,
-              ),
-            ),
-            SizedBox(
-              width: cardWidth,
-              child: AppMetricTile(
-                title: 'Client Societies',
+                title: 'Societies',
                 value: '${metrics.totalSocieties}',
                 valueWidget: AnimatedCountUp(
                   endValue: metrics.totalSocieties.toDouble(),
                   decimalPlaces: 0,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: valueStyle,
                 ),
-                subtitle: '${metrics.trialSocieties} in trial period',
-                icon: Icons.business_rounded,
+                subtitle: metrics.trialSocieties > 0 ? '${metrics.trialSocieties} on trial' : null,
+                icon: Icons.apartment_rounded,
                 accentColor: AppColors.accentTeal,
               ),
             ),
             SizedBox(
-              width: cardWidth,
-              child: const AppMetricTile(
-                title: 'Cloud Status',
-                value: 'ONLINE',
-                subtitle: 'Multi-tenant 99.9% SLA',
-                icon: Icons.cloud_done_rounded,
-                accentColor: AppColors.info,
+              width: isWide ? thirdWidth : halfWidth,
+              child: AppMetricTile(
+                title: 'Flats',
+                value: '${metrics.totalManagedFlats}',
+                valueWidget: AnimatedCountUp(
+                  endValue: metrics.totalManagedFlats.toDouble(),
+                  decimalPlaces: 0,
+                  style: valueStyle,
+                ),
+                icon: Icons.door_front_door_outlined,
+                accentColor: AppColors.primaryNavy,
               ),
             ),
           ],

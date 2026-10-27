@@ -64,7 +64,7 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
         Navigator.pop(context);
         AppSnackbar.showSuccess(
           context,
-          'User "${user.fullName}" registered in PostgreSQL and activated!',
+          '${user.fullName} has been added',
         );
       } else {
         setState(() {
@@ -124,7 +124,7 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
                           ),
                         ),
                         Text(
-                          'Saves directly to PostgreSQL via Serverpod',
+                          'They can sign in with this phone number',
                           style: TextStyle(
                             fontSize: 11,
                             color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
@@ -220,23 +220,23 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
                 items: const [
                   DropdownMenuItem(
                     value: UserRole.resident,
-                    child: Text('🏠 Resident (Flat Owner / Tenant)', style: TextStyle(fontSize: 13)),
+                    child: Text('Resident', style: TextStyle(fontSize: 13)),
                   ),
                   DropdownMenuItem(
                     value: UserRole.guard,
-                    child: Text('🛡️ Security Guard', style: TextStyle(fontSize: 13)),
+                    child: Text('Security guard', style: TextStyle(fontSize: 13)),
                   ),
                   DropdownMenuItem(
                     value: UserRole.chairman,
-                    child: Text('🏛️ Chairman / Committee', style: TextStyle(fontSize: 13)),
+                    child: Text('Chairman', style: TextStyle(fontSize: 13)),
                   ),
                   DropdownMenuItem(
                     value: UserRole.accountant,
-                    child: Text('📊 Accountant (Ledger)', style: TextStyle(fontSize: 13)),
+                    child: Text('Accountant', style: TextStyle(fontSize: 13)),
                   ),
                   DropdownMenuItem(
                     value: UserRole.admin,
-                    child: Text('🌐 SaaS Super Admin', style: TextStyle(fontSize: 13)),
+                    child: Text('Admin', style: TextStyle(fontSize: 13)),
                   ),
                 ],
                 onChanged: (role) {

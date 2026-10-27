@@ -3,7 +3,7 @@ import 'package:society_client/society_client.dart';
 import '../../core/core.dart';
 import '../../services/society_state.dart';
 
-/// Democratic Polling & Society Resolutions (1 Flat = 1 Vote)
+/// Society polls. One vote per flat.
 class PollingScreen extends StatelessWidget {
   final SocietyState state;
   const PollingScreen({super.key, required this.state});
@@ -15,10 +15,7 @@ class PollingScreen extends StatelessWidget {
         state.currentRole == UserRole.committee;
 
     return Scaffold(
-      appBar: AppAppBar(
-        title: 'Democratic Polling & Resolutions',
-        subtitle: '1 Flat = 1 Vote • Secret Ballot Voting Console',
-      ),
+      appBar: const AppAppBar(title: 'Polls'),
       body: RefreshIndicator(
         onRefresh: () => state.fetchInitialData(),
         child: SingleChildScrollView(
@@ -28,45 +25,19 @@ class PollingScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-              // Democratic Principle Banner
-              Container(
-                padding: AppSpacing.insetAllMd,
-                decoration: BoxDecoration(
-                  color: AppColors.infoContainer,
-                  borderRadius: AppRadii.borderMd,
-                  border: Border.all(color: AppColors.infoBorder),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.how_to_vote_rounded, color: AppColors.info, size: 22),
-                    AppSpacing.hGapMd,
-                    Expanded(
-                      child: Text(
-                        '1 Flat = 1 Vote & Secret Ballot. Individual voting selections are strictly anonymous; only aggregate vote counts and flat participation status are visible.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.infoDark,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              Text(
+                state.currentFlat.isNotEmpty
+                    ? 'One vote per flat. Your choice stays private.'
+                    : 'One vote per flat. Individual choices stay private.',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
               ),
               AppSpacing.vGapLg,
-
-              AppSectionHeader(
-                title: 'Active Society Resolutions (${state.polls.length})',
-                subtitle: state.currentFlat.isNotEmpty ? 'Voting for Flat ${state.currentFlat}' : 'Viewing as Committee',
-                padding: EdgeInsets.zero,
-              ),
-              AppSpacing.vGapSm,
 
               if (state.polls.isEmpty)
                 const AppEmptyState(
                   icon: Icons.how_to_vote_outlined,
-                  title: 'No Active Resolutions',
-                  message: 'No society polls are currently open for voting.',
+                  title: 'No open polls',
+                  message: 'New polls from the committee will show up here.',
                 )
               else
                 ...state.polls.map((poll) {

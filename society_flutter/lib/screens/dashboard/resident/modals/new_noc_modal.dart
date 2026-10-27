@@ -130,7 +130,7 @@ class _NewNocFormContentState extends State<NewNocFormContent> {
       Navigator.pop(context);
       AppSnackbar.showSuccess(
         context,
-        '🎉 Tenant NOC approved and issued for Flat ${widget.state.currentFlat}!',
+        'NOC issued for flat ${widget.state.currentFlat}',
       );
     } else {
       AppSnackbar.showError(

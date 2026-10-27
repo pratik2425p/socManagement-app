@@ -20,7 +20,7 @@ class ResidentPendingApprovals extends StatelessWidget {
       children: [
         AppSpacing.vGapLg,
         const AppSectionHeader(
-          title: '🔔 Gate Bell (Waiting Your Approval)',
+          title: 'Waiting for your approval',
           subtitle: 'Security gate is waiting for your confirmation',
           padding: EdgeInsets.zero,
         ),

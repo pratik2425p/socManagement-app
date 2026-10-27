@@ -85,7 +85,7 @@ class Step2WingsFlats extends StatelessWidget {
         if (generatedFlats.isNotEmpty) ...[
           AppSectionHeader(
             title: 'Generated Flats (${generatedFlats.length} Total Units)',
-            subtitle: 'Preview of inventory to be saved in PostgreSQL',
+            subtitle: 'Check the flats before saving',
           ),
           AppSpacing.vGapSm,
           AppCard(

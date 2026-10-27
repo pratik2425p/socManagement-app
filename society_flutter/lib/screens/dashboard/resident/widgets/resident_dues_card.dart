@@ -37,7 +37,7 @@ class ResidentDuesCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'All Maintenance Dues Paid! 🎉',
+                      'All dues paid',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.successDark),
                     ),
                     SizedBox(height: 2),

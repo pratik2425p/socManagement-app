@@ -44,7 +44,7 @@ class Step6Review extends StatelessWidget {
       children: [
         const AppSectionHeader(
           title: 'Review Society Configuration',
-          subtitle: 'Verify all parameters before persisting into PostgreSQL database',
+          subtitle: 'Check everything before you finish',
           padding: EdgeInsets.zero,
         ),
         AppSpacing.vGapMd,

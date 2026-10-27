@@ -128,7 +128,7 @@ class _SocietySetupWizardScreenState extends State<SocietySetupWizardScreen> {
     if (_currentStep < 5) {
       setState(() => _currentStep += 1);
     } else {
-      AppSnackbar.showSuccess(context, '🎉 Society Setup Finalized! Inviting members.');
+      AppSnackbar.showSuccess(context, 'Setup complete. You can now invite members.');
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (ctx) => MemberInvitationsScreen(state: widget.state)),

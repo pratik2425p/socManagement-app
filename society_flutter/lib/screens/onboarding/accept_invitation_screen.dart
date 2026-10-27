@@ -60,7 +60,7 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
       widget.state.setActiveUser(user);
       AppSnackbar.showSuccess(
         context,
-        '🎉 Welcome to ${widget.state.societyName}! You are connected as ${user.fullName} (${user.role.name}).',
+        'Welcome to ${widget.state.societyName}, ${user.fullName}',
       );
       Navigator.pop(context);
     } else if (mounted) {

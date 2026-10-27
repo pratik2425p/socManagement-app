@@ -13,7 +13,7 @@ void showUserManagementSheet(BuildContext context, SocietyState state) {
   AppBottomSheet.show(
     context: context,
     title: 'User Profile & Community',
-    subtitle: kReleaseMode ? 'Account & Society Info' : 'Manage and switch active personas in PostgreSQL',
+    subtitle: kReleaseMode ? 'Account' : 'Account and test users',
     isScrollControlled: true,
     child: _UserManagementContent(state: state),
   );
@@ -88,7 +88,7 @@ class _UserManagementContentState extends State<_UserManagementContent> {
           AppSpacing.vGapXl,
 
           AppButton.secondary(
-            label: 'Register Fresh User in PostgreSQL',
+            label: 'Add user',
             icon: Icons.person_add_alt_1_rounded,
             isFullWidth: true,
             onPressed: () => showCreateUserDialog(context, state),
