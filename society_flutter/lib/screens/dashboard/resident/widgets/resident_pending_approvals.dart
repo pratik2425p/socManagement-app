@@ -36,7 +36,15 @@ class ResidentPendingApprovals extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(v.visitorName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Expanded(
+                      child: Text(
+                        v.visitorName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      ),
+                    ),
+                    AppSpacing.hGapSm,
                     AppStatusChip.warning(label: v.purpose),
                   ],
                 ),

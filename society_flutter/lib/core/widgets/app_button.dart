@@ -124,7 +124,7 @@ class AppButton extends StatelessWidget {
           children: [
             Icon(icon, size: 18),
             AppSpacing.hGapSm,
-            textWidget,
+            Flexible(child: textWidget),
           ],
         );
       } else {

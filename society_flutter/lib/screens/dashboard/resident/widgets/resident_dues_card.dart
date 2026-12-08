@@ -67,28 +67,35 @@ class ResidentDuesCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.xs),
-                      decoration: const BoxDecoration(
-                        color: AppColors.error,
-                        shape: BoxShape.circle,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.xs),
+                        decoration: const BoxDecoration(
+                          color: AppColors.error,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 16),
                       ),
-                      child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 16),
-                    ),
-                    AppSpacing.hGapSm,
-                    const Text(
-                      'MAINTENANCE DUE',
-                      style: TextStyle(
-                        color: AppColors.errorDark,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
+                      AppSpacing.hGapSm,
+                      const Flexible(
+                        child: Text(
+                          'MAINTENANCE DUE',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.errorDark,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                AppSpacing.hGapSm,
                 const AnimatedStatusChip(
                   label: 'UNPAID',
                   variant: AppStatusVariant.error,
@@ -101,40 +108,49 @@ class ResidentDuesCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      bill.billingMonth,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Due: ${bill.dueDate.day}/${bill.dueDate.month}/${bill.dueDate.year}',
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    AppSpacing.vGapXs,
-                    Row(
-                      children: [
-                        ProgressRing(
-                          progress: paidRatio,
-                          size: 24,
-                          strokeWidth: 3.5,
-                          color: AppColors.accentTeal,
-                          center: Text(
-                            '${(paidRatio * 100).toInt()}%',
-                            style: const TextStyle(fontSize: 7, fontWeight: FontWeight.bold),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        bill.billingMonth,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Due: ${bill.dueDate.day}/${bill.dueDate.month}/${bill.dueDate.year}',
+                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                      AppSpacing.vGapXs,
+                      Row(
+                        children: [
+                          ProgressRing(
+                            progress: paidRatio,
+                            size: 24,
+                            strokeWidth: 3.5,
+                            color: AppColors.accentTeal,
+                            center: Text(
+                              '${(paidRatio * 100).toInt()}%',
+                              style: const TextStyle(fontSize: 7, fontWeight: FontWeight.bold),
+                            ),
                           ),
-                        ),
-                        AppSpacing.hGapXs,
-                        Text(
-                          '${paidBills.length}/$totalBills invoices settled',
-                          style: const TextStyle(fontSize: 11, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  ],
+                          AppSpacing.hGapXs,
+                          Flexible(
+                            child: Text(
+                              '${paidBills.length}/$totalBills invoices settled',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
+                AppSpacing.hGapMd,
                 AnimatedCountUp.currency(
                   endValue: total,
                   style: AppTypography.kpiLarge(AppColors.errorDark),

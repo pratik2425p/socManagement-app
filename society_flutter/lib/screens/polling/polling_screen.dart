@@ -53,19 +53,16 @@ class PollingScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Row(
-                              children: [
-                                AppStatusChip.info(label: poll.category),
-                                AppSpacing.hGapXs,
-                                const AppStatusChip(
-                                  label: 'SECRET BALLOT',
-                                  variant: AppStatusVariant.neutral,
-                                  icon: Icons.lock_outline_rounded,
-                                ),
-                              ],
+                            AppStatusChip.info(label: poll.category),
+                            const AppStatusChip(
+                              label: 'SECRET BALLOT',
+                              variant: AppStatusVariant.neutral,
+                              icon: Icons.lock_outline_rounded,
                             ),
                             if (hasVoted)
                               const AppStatusChip.success(label: 'VOTED')

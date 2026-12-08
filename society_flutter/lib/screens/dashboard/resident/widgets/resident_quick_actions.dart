@@ -71,99 +71,105 @@ class ResidentQuickActions extends StatelessWidget {
             final isTablet = constraints.maxWidth >= 560 && constraints.maxWidth < 900;
 
             final crossAxisCount = isDesktop ? 6 : (isTablet ? 3 : 2);
-            final childAspectRatio = isDesktop ? 1.35 : (isTablet ? 1.5 : 1.6);
+            final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.4);
+            final tileHeight = (isDesktop ? 124.0 : 120.0) * textScale;
 
-            return GridView.count(
-              crossAxisCount: crossAxisCount,
+            final tiles = <Widget>[
+              if (state.isModuleEnabled('gateBell'))
+                _buildTile(
+                  context,
+                  icon: Icons.qr_code_2_rounded,
+                  title: 'Pre-Approve',
+                  subtitle: 'Guest / Cab Pass',
+                  color: AppColors.primaryNavy,
+                  onTap: () => showPreApproveVisitorModal(context, state),
+                ),
+              _buildTile(
+                context,
+                icon: Icons.sports_tennis_rounded,
+                title: 'Amenities',
+                subtitle: 'Turf & Hall',
+                color: AppColors.accentTeal,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (ctx) => AmenityBookingScreen(state: state)),
+                ),
+              ),
+              _buildTile(
+                context,
+                icon: Icons.vpn_key_rounded,
+                title: 'My Tenancy',
+                subtitle: 'NOC & Agreements',
+                color: const Color(0xFF7C3AED),
+                onTap: () => showTenancyManagementModal(context, state),
+              ),
+              _buildTile(
+                context,
+                icon: Icons.support_agent_rounded,
+                title: 'Helpdesk',
+                subtitle: 'Raise Complaint',
+                color: const Color(0xFFD97706),
+                onTap: () => showRaiseComplaintModal(context, state),
+              ),
+              if (state.isModuleEnabled('polling'))
+                _buildTile(
+                  context,
+                  icon: Icons.how_to_vote_rounded,
+                  title: 'Voting & Polls',
+                  subtitle: '1 Flat = 1 Vote',
+                  color: AppColors.info,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (ctx) => PollingScreen(state: state)),
+                  ),
+                ),
+              if (state.isModuleEnabled('documents'))
+                _buildTile(
+                  context,
+                  icon: Icons.folder_shared_rounded,
+                  title: 'Document Vault',
+                  subtitle: 'Bye-Laws & MOM',
+                  color: const Color(0xFF059669),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (ctx) => DocumentVaultScreen(state: state)),
+                  ),
+                ),
+              _buildTile(
+                context,
+                icon: Icons.directions_car_outlined,
+                title: 'Parking Pass',
+                subtitle: 'Vehicles & Slots',
+                color: const Color(0xFF0284C7),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (ctx) => ParkingAndStaffScreen(state: state, initialTab: 0)),
+                ),
+              ),
+              _buildTile(
+                context,
+                icon: Icons.badge_outlined,
+                title: 'Domestic Staff',
+                subtitle: 'Maid / Driver Alerts',
+                color: const Color(0xFFDB2777),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (ctx) => ParkingAndStaffScreen(state: state, initialTab: 1)),
+                ),
+              ),
+            ];
+
+            return GridView.builder(
+              itemCount: tiles.length,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: AppSpacing.sm,
-              crossAxisSpacing: AppSpacing.sm,
-              childAspectRatio: childAspectRatio,
-              children: [
-                if (state.isModuleEnabled('gateBell'))
-                  _buildTile(
-                    context,
-                    icon: Icons.qr_code_2_rounded,
-                    title: 'Pre-Approve',
-                    subtitle: 'Guest / Cab Pass',
-                    color: AppColors.primaryNavy,
-                    onTap: () => showPreApproveVisitorModal(context, state),
-                  ),
-                _buildTile(
-                  context,
-                  icon: Icons.sports_tennis_rounded,
-                  title: 'Amenities',
-                  subtitle: 'Turf & Hall',
-                  color: AppColors.accentTeal,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (ctx) => AmenityBookingScreen(state: state)),
-                  ),
-                ),
-                _buildTile(
-                  context,
-                  icon: Icons.vpn_key_rounded,
-                  title: 'My Tenancy',
-                  subtitle: 'NOC & Agreements',
-                  color: const Color(0xFF7C3AED),
-                  onTap: () => showTenancyManagementModal(context, state),
-                ),
-                _buildTile(
-                  context,
-                  icon: Icons.support_agent_rounded,
-                  title: 'Helpdesk',
-                  subtitle: 'Raise Complaint',
-                  color: const Color(0xFFD97706),
-                  onTap: () => showRaiseComplaintModal(context, state),
-                ),
-                if (state.isModuleEnabled('polling'))
-                  _buildTile(
-                    context,
-                    icon: Icons.how_to_vote_rounded,
-                    title: 'Voting & Polls',
-                    subtitle: '1 Flat = 1 Vote',
-                    color: AppColors.info,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (ctx) => PollingScreen(state: state)),
-                    ),
-                  ),
-                if (state.isModuleEnabled('documents'))
-                  _buildTile(
-                    context,
-                    icon: Icons.folder_shared_rounded,
-                    title: 'Document Vault',
-                    subtitle: 'Bye-Laws & MOM',
-                    color: const Color(0xFF059669),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (ctx) => DocumentVaultScreen(state: state)),
-                    ),
-                  ),
-                _buildTile(
-                  context,
-                  icon: Icons.directions_car_outlined,
-                  title: 'Parking Pass',
-                  subtitle: 'Vehicles & Slots',
-                  color: const Color(0xFF0284C7),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (ctx) => ParkingAndStaffScreen(state: state, initialTab: 0)),
-                  ),
-                ),
-                _buildTile(
-                  context,
-                  icon: Icons.badge_outlined,
-                  title: 'Domestic Staff',
-                  subtitle: 'Maid / Driver Alerts',
-                  color: const Color(0xFFDB2777),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (ctx) => ParkingAndStaffScreen(state: state, initialTab: 1)),
-                  ),
-                ),
-              ],
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                mainAxisSpacing: AppSpacing.sm,
+                crossAxisSpacing: AppSpacing.sm,
+                mainAxisExtent: tileHeight,
+              ),
+              itemBuilder: (_, index) => tiles[index],
             );
           },
         ),
