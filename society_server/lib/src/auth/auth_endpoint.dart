@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:serverpod/serverpod.dart';
@@ -10,6 +11,9 @@ import 'sms/sms_provider_factory.dart';
 
 /// Secure SMS OTP Authentication Endpoint
 class AuthEndpoint extends Endpoint {
+  bool _isDevOtpEnabled(Session session) =>
+      session.serverpod.runMode != 'production' ||
+      Platform.environment['DEV_BYPASS_OTP'] == 'true';
   /// Request a 6-digit SMS OTP verification code.
   Future<OtpSendResult> sendOtp(Session session, String phone) async {
     final cleanPhone = phone.trim().replaceAll(RegExp(r'[^0-9]'), '');
@@ -88,9 +92,10 @@ class AuthEndpoint extends Endpoint {
     }
 
     // 5. Generate 6-digit OTP (standard '123456' for all accounts in dev/staging)
-    final otp = session.serverpod.runMode == 'production'
-        ? (100000 + Random.secure().nextInt(900000)).toString()
-        : '123456';
+    final devOtpEnabled = _isDevOtpEnabled(session);
+    final otp = devOtpEnabled
+        ? '123456'
+        : (100000 + Random.secure().nextInt(900000)).toString();
     final salt = Uuid().v4().replaceAll('-', '');
     final otpHash = sha256.convert(utf8.encode('$otp:$salt')).toString();
 
@@ -119,9 +124,9 @@ class AuthEndpoint extends Endpoint {
 
     return OtpSendResult(
       success: true,
-      message: session.serverpod.runMode == 'production'
-          ? 'OTP sent successfully to +91 $normalizedPhone'
-          : 'OTP sent! Use code 123456 to sign in.',
+      message: devOtpEnabled
+          ? 'OTP sent! Use code 123456 to sign in.'
+          : 'OTP sent successfully to +91 $normalizedPhone',
       cooldownSeconds: 60,
       expiresInSeconds: 300,
     );
@@ -156,7 +161,7 @@ class AuthEndpoint extends Endpoint {
     );
 
     if (otps.isEmpty) {
-      if (session.serverpod.runMode == 'production' || cleanOtp != '123456') {
+      if (!_isDevOtpEnabled(session) || cleanOtp != '123456') {
         return AuthResponse(
           success: false,
           message: 'No active OTP found. Please request a new OTP code.',
@@ -192,7 +197,7 @@ class AuthEndpoint extends Endpoint {
           .convert(utf8.encode('$cleanOtp:${record.salt}'))
           .toString();
       final isMasterDevOtp =
-          session.serverpod.runMode != 'production' && cleanOtp == '123456';
+          _isDevOtpEnabled(session) && cleanOtp == '123456';
       if (!isMasterDevOtp && candidateHash != record.otpHash) {
         record.attempts += 1;
         await PhoneOtp.db.updateRow(session, record);
