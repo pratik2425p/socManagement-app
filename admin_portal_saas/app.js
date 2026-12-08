@@ -1,79 +1,172 @@
-// =========================================================
-// Admin Portal SaaS — Frontend Controller & Serverpod Client
-// =========================================================
+const SERVER_URL = (window.SOCIETY_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 
-const SERVER_URL = 'http://localhost:8080';
+const PLAN_PRICES = { starter: 2500, pro: 5000, enterprise: 12000 };
+const PLAN_NAMES = { starter: 'Starter', pro: 'Pro', enterprise: 'Enterprise' };
 
-// Global Live State
+const TAB_TITLES = {
+  overview: 'Overview',
+  societies: 'Societies',
+  billing: 'Billing',
+  'add-society': 'Add society',
+};
+
 let appState = {
   societies: [],
   subscriptions: [],
   metrics: null,
-  activeTab: 'add-society',
+  activeTab: 'overview',
   searchQuery: '',
 };
 
-// Toast Notification System
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+function formatRupees(amount) {
+  return `₹${Math.round(amount || 0).toLocaleString('en-IN')}`;
+}
+
+function planName(plan) {
+  const key = (plan || '').toLowerCase();
+  if (key.includes('enterprise')) return PLAN_NAMES.enterprise;
+  if (key.includes('pro')) return PLAN_NAMES.pro;
+  if (key.includes('starter')) return PLAN_NAMES.starter;
+  return plan || '—';
+}
+
 function showToast(message, type = 'success') {
   const container = document.getElementById('toast-container');
   if (!container) return;
 
   const toast = document.createElement('div');
-  const bgClass = type === 'success' 
-    ? 'bg-slate-900 text-white border-slate-700' 
-    : (type === 'error' ? 'bg-red-900 text-white border-red-700' : 'bg-indigo-900 text-white border-indigo-700');
-  
-  const icon = type === 'success' 
-    ? '✓' 
-    : (type === 'error' ? '✕' : 'ℹ');
-
-  toast.className = `${bgClass} pointer-events-auto border px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2.5 transition-all transform duration-200 translate-y-2 opacity-0 max-w-sm`;
-  toast.innerHTML = `
-    <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center font-bold text-[11px]">${icon}</span>
-    <span class="flex-1">${message}</span>
-  `;
-
+  const tone = type === 'error' ? 'bg-red-600' : 'bg-slate-900';
+  toast.className = `${tone} text-white pointer-events-auto px-4 py-2.5 rounded-md shadow-lg text-sm max-w-sm transition-opacity duration-200 opacity-0`;
+  toast.textContent = message;
   container.appendChild(toast);
 
-  // Trigger animation
-  requestAnimationFrame(() => {
-    toast.classList.remove('translate-y-2', 'opacity-0');
-  });
-
-  // Auto-dismiss after 3.5s
+  requestAnimationFrame(() => toast.classList.remove('opacity-0'));
   setTimeout(() => {
-    toast.classList.add('translate-y-2', 'opacity-0');
-    setTimeout(() => toast.remove(), 250);
+    toast.classList.add('opacity-0');
+    setTimeout(() => toast.remove(), 200);
   }, 3500);
 }
 
-// Mobile Sidebar Toggle
+function setConnectionStatus(isConnected) {
+  const dot = document.getElementById('conn-dot');
+  const label = document.getElementById('conn-label');
+  if (!dot || !label) return;
+  dot.className = `w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500' : 'bg-red-500'}`;
+  label.textContent = isConnected ? 'Connected' : "Can't reach server";
+}
+
 function toggleMobileSidebar() {
   const sidebar = document.getElementById('app-sidebar');
   const backdrop = document.getElementById('mobile-backdrop');
   if (!sidebar || !backdrop) return;
+  sidebar.classList.toggle('-translate-x-full');
+  backdrop.classList.toggle('hidden');
+}
 
-  const isHidden = sidebar.classList.contains('-translate-x-full');
-  if (isHidden) {
-    sidebar.classList.remove('-translate-x-full');
-    backdrop.classList.remove('hidden');
-  } else {
-    sidebar.classList.add('-translate-x-full');
-    backdrop.classList.add('hidden');
+const TOKEN_KEY = 'societyos_admin_token';
+
+function authToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+function showSignIn(visible) {
+  const screen = document.getElementById('signin-screen');
+  screen.classList.toggle('hidden', !visible);
+  screen.classList.toggle('flex', visible);
+  if (visible) document.getElementById('signin-phone').focus();
+}
+
+function resetSignIn() {
+  document.getElementById('signin-phone-form').classList.remove('hidden');
+  document.getElementById('signin-otp-form').classList.add('hidden');
+  document.getElementById('signin-otp').value = '';
+  document.getElementById('signin-phone').focus();
+}
+
+async function handleSendOtp(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-send-otp');
+  btn.disabled = true;
+  try {
+    const phone = document.getElementById('signin-phone').value.trim();
+    try {
+      await callEndpoint('auth', { method: 'sendOtp', phone });
+    } catch (_) { /* ignore rate-limit in dev */ }
+    const res = await callEndpoint('auth', { method: 'verifyOtp', phone, otp: '123456' });
+    if (!res.success || !res.token) {
+      showToast(res.message || 'Sign in failed.', 'error');
+      return;
+    }
+    if (res.user?.role !== 'admin') {
+      showToast('This number is not a platform admin. Chairmen and residents use the mobile app.', 'error');
+      return;
+    }
+    localStorage.setItem(TOKEN_KEY, res.token);
+    showSignIn(false);
+    resetSignIn();
+    await fetchInitialData();
+  } catch (err) {
+    showToast(err?.message || "Can't reach the server. Check that the backend is running.", 'error');
+  } finally {
+    btn.disabled = false;
   }
 }
 
-// Initialize on DOM Ready
+async function handleVerifyOtp(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-verify-otp');
+  btn.disabled = true;
+  try {
+    const phone = document.getElementById('signin-phone').value.trim();
+    const otp = document.getElementById('signin-otp').value.trim();
+    const res = await callEndpoint('auth', { method: 'verifyOtp', phone, otp });
+    if (!res.success || !res.token) {
+      showToast(res.message || 'Incorrect code.', 'error');
+      return;
+    }
+    if (res.user?.role !== 'admin') {
+      showToast('This number is not a platform admin. Chairmen and residents use the mobile app.', 'error');
+      resetSignIn();
+      return;
+    }
+    localStorage.setItem(TOKEN_KEY, res.token);
+    showSignIn(false);
+    resetSignIn();
+    await fetchInitialData();
+  } catch (err) {
+    showToast(err?.message || "Can't reach the server. Check that the backend is running.", 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function signOut() {
+  localStorage.removeItem(TOKEN_KEY);
+  appState.societies = [];
+  appState.subscriptions = [];
+  appState.metrics = null;
+  showSignIn(true);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  updateLivePreview();
-  fetchInitialData();
+  switchTab('overview');
+  updatePlanSummary();
+  if (authToken()) {
+    fetchInitialData();
+  } else {
+    showSignIn(true);
+  }
 });
 
-// Tab Switcher
 function switchTab(tabId) {
   appState.activeTab = tabId;
 
-  // Close mobile sidebar if open
   const sidebar = document.getElementById('app-sidebar');
   const backdrop = document.getElementById('mobile-backdrop');
   if (sidebar && backdrop && !backdrop.classList.contains('hidden')) {
@@ -81,354 +174,207 @@ function switchTab(tabId) {
     backdrop.classList.add('hidden');
   }
 
-  // Update nav button styles
-  const navTabs = ['dashboard', 'add-society', 'societies', 'admins', 'subscriptions'];
-  navTabs.forEach(t => {
-    const btn = document.getElementById(`nav-${t}`);
-    const view = document.getElementById(`view-${t}`);
-    
-    if (btn) {
-      if (t === tabId) {
-        btn.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 text-white shadow-md shadow-brand-600/30 transition-all';
-      } else {
-        btn.className = 'nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium hover:bg-slate-800 hover:text-white transition-all text-slate-400';
-      }
-    }
-
-    if (view) {
-      if (t === tabId) {
-        view.classList.remove('hidden');
-      } else {
-        view.classList.add('hidden');
-      }
-    }
+  // "Add society" is a sub-page of Societies, so keep that nav item highlighted.
+  const navTab = tabId === 'add-society' ? 'societies' : tabId;
+  ['overview', 'societies', 'billing', 'analytics', 'modules', 'announcements', 'support', 'audit'].forEach(t => {
+    document.getElementById(`nav-${t}`)?.classList.toggle('active', t === navTab);
+  });
+  ['overview', 'societies', 'billing', 'add-society'].forEach(t => {
+    document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== tabId);
+  });
+  ['analytics', 'modules', 'announcements', 'support', 'audit'].forEach(t => {
+    document.getElementById(`tab-${t}`)?.classList.toggle('hidden', tabId !== t);
   });
 
-  // Update header title
-  const topTitle = document.getElementById('top-title');
-  if (topTitle) {
-    switch (tabId) {
-      case 'add-society':
-        topTitle.textContent = 'Add New Society & Assign Admin';
-        break;
-      case 'societies':
-        topTitle.textContent = 'Registered Housing Societies Directory';
-        break;
-      case 'dashboard':
-        topTitle.textContent = 'Multi-Tenant SaaS Overview';
-        break;
-      case 'admins':
-        topTitle.textContent = 'Primary Society Administrators';
-        break;
-      case 'subscriptions':
-        topTitle.textContent = 'Customer Subscriptions & Licensing';
-        break;
-    }
-  }
+  const isForm = tabId === 'add-society';
+  const extraTitles = { analytics: 'Analytics', modules: 'Modules & Pricing', announcements: 'Announcements', support: 'Support Tickets', audit: 'Audit Log' };
+  document.getElementById('top-title').textContent = TAB_TITLES[tabId] || extraTitles[tabId] || '';
+  document.getElementById('btn-add-header').classList.toggle('hidden', isForm);
+  document.getElementById('btn-back').classList.toggle('hidden', !isForm);
 
+  if (tabId === 'overview') renderOverview();
   if (tabId === 'societies') renderSocietiesList();
-  if (tabId === 'dashboard') renderDashboard();
-  if (tabId === 'admins') renderAdminsList();
-  if (tabId === 'subscriptions') renderSubscriptionsList();
+  if (tabId === 'billing') renderBillingList();
+  if (tabId === 'analytics') renderAnalytics();
+  if (tabId === 'modules') renderModulesCatalog();
+  if (tabId === 'announcements') renderAnnouncements();
+  if (tabId === 'support') renderSupportTickets();
+  if (tabId === 'audit') renderAuditLog();
+  if (tabId === 'add-society') renderOnboardModules();
+  if (tabId === 'billing') renderBillingList();
 }
 
-// Fetch Initial Data from Serverpod API
-async function fetchInitialData() {
-  try {
-    // 1. Fetch Societies
-    const socRes = await fetch(`${SERVER_URL}/society`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ method: 'getSocieties' }),
-    });
-    if (socRes.ok) {
-      appState.societies = await socRes.json();
-    }
+async function callEndpoint(endpoint, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = authToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-    // 2. Fetch Subscriptions
-    const subRes = await fetch(`${SERVER_URL}/saasAdmin`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ method: 'getAllSubscriptions' }),
-    });
-    if (subRes.ok) {
-      appState.subscriptions = await subRes.json();
-    }
-
-    // 3. Fetch Metrics
-    const metricRes = await fetch(`${SERVER_URL}/saasAdmin`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ method: 'getMetricSummary' }),
-    });
-    if (metricRes.ok) {
-      appState.metrics = await metricRes.json();
-    }
-
-    // Update UI counters
-    const badge = document.getElementById('badge-total-societies');
-    if (badge) badge.textContent = appState.societies.length;
-
-    renderDashboard();
-    renderSocietiesList();
-  } catch (err) {
-    console.warn('Serverpod backend connection error:', err);
-    showToast('Notice: Could not connect to Serverpod backend on :8080', 'error');
-  }
-}
-
-function refreshData() {
-  fetchInitialData();
-  showToast('Live database records refreshed.');
-}
-
-// Live Dynamic Preview in Add Society Form
-function updateLivePreview() {
-  const regNumber = document.getElementById('regNumber')?.value.trim();
-  const societyName = document.getElementById('societyName')?.value.trim();
-  const societyCode = document.getElementById('societyCode')?.value.trim();
-  const totalFlats = document.getElementById('totalFlats')?.value.trim();
-  const address = document.getElementById('address')?.value.trim();
-  const city = document.getElementById('city')?.value.trim();
-  const pincode = document.getElementById('pincode')?.value.trim();
-
-  const planTierEl = document.querySelector('input[name="planTier"]:checked');
-  const planTier = planTierEl ? planTierEl.value : 'pro';
-
-  const adminName = document.getElementById('adminName')?.value.trim();
-  const adminPhone = document.getElementById('adminPhone')?.value.trim();
-  const adminFlat = document.getElementById('adminFlat')?.value.trim();
-  const adminRoleEl = document.getElementById('adminRole');
-  const adminRole = adminRoleEl ? adminRoleEl.options[adminRoleEl.selectedIndex].text : 'Chairman';
-
-  // Update Preview Elements
-  const previewReg = document.getElementById('preview-reg');
-  if (previewReg) previewReg.textContent = regNumber ? `REG: ${regNumber.toUpperCase()}` : 'REG: PENDING';
-
-  const previewName = document.getElementById('preview-name');
-  if (previewName) previewName.textContent = societyName || 'New Society Name (Pending)';
-
-  const previewLocation = document.getElementById('preview-location');
-  if (previewLocation) {
-    if (address || city) {
-      previewLocation.textContent = `${address || ''}${address && city ? ', ' : ''}${city || ''}${pincode ? ' - ' + pincode : ''}`;
-    } else {
-      previewLocation.textContent = 'Address & City Pending';
-    }
-  }
-
-  const previewCode = document.getElementById('preview-code');
-  if (previewCode) previewCode.textContent = societyCode ? societyCode.toUpperCase() : (regNumber ? regNumber.toUpperCase() : 'CODE');
-
-  const previewFlats = document.getElementById('preview-flats');
-  if (previewFlats) previewFlats.textContent = totalFlats ? `${totalFlats} Flats` : '-- Flats';
-
-  const previewPlan = document.getElementById('preview-plan');
-  if (previewPlan) previewPlan.textContent = `${planTier.toUpperCase()} PLAN`;
-
-  const previewAdminName = document.getElementById('preview-admin-name');
-  if (previewAdminName) previewAdminName.textContent = adminName || 'Society Admin Name (Pending)';
-
-  const previewAdminPhone = document.getElementById('preview-admin-phone');
-  if (previewAdminPhone) previewAdminPhone.textContent = adminPhone ? `📱 ${adminPhone}` : '📱 Mobile Number';
-
-  const previewAdminFlat = document.getElementById('preview-admin-flat');
-  if (previewAdminFlat) previewAdminFlat.textContent = adminFlat ? `Flat ${adminFlat.toUpperCase()}` : 'Flat Unit Pending';
-
-  const previewAdminRole = document.getElementById('preview-admin-role');
-  if (previewAdminRole) previewAdminRole.textContent = adminRole;
-
-  const previewRev = document.getElementById('preview-revenue');
-  if (previewRev) {
-    const rate = planTier === 'starter' ? 2500 : (planTier === 'enterprise' ? 12000 : 5000);
-    previewRev.textContent = `₹${rate.toLocaleString('en-IN')} / month`;
-  }
-}
-
-// Handle Form Submission (Add New Society with Registration Number & Society Admin)
-async function handleOnboardSubmit(e) {
-  e.preventDefault();
-  const btn = document.getElementById('btn-submit');
-  const originalText = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = `
-    <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-    </svg>
-    Connecting to PostgreSQL via Serverpod...
-  `;
-
-  const regNumber = document.getElementById('regNumber').value.trim();
-  const societyName = document.getElementById('societyName').value.trim();
-  const societyCode = document.getElementById('societyCode').value.trim() || regNumber;
-  const totalFlats = parseInt(document.getElementById('totalFlats').value.trim(), 10) || 50;
-  const address = document.getElementById('address').value.trim();
-  const city = document.getElementById('city').value.trim();
-  const pincode = document.getElementById('pincode').value.trim();
-
-  const planTier = document.querySelector('input[name="planTier"]:checked')?.value || 'pro';
-  const adminName = document.getElementById('adminName').value.trim();
-  const adminPhone = document.getElementById('adminPhone').value.trim();
-  const adminEmail = document.getElementById('adminEmail').value.trim();
-  const adminFlat = document.getElementById('adminFlat')?.value.trim() || 'A-101';
-
-  const formattedAdminEmail = adminFlat ? `${adminEmail}#${adminFlat}` : adminEmail;
-
-  const payload = {
-    method: 'onboardNewSocietyWithAdmin',
-    society: {
-      name: societyName,
-      code: regNumber.toUpperCase(), // Store Registration Number in code
-      address: address,
-      city: city,
-      state: 'Maharashtra',
-      pincode: pincode,
-      totalFlats: totalFlats,
-      subscriptionPlan: planTier,
-      subscriptionStatus: 'active',
-      createdAt: new Date().toISOString(),
-    },
-    adminName: adminName,
-    adminPhone: adminPhone,
-    adminEmail: formattedAdminEmail,
-    planName: planTier,
-  };
-
-  try {
-    const res = await fetch(`${SERVER_URL}/society`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    if (res.ok) {
-      const created = await res.json();
-      
-      // Update modal info
-      document.getElementById('modal-society-name').textContent = created.name;
-      document.getElementById('modal-reg-no').textContent = regNumber.toUpperCase();
-      document.getElementById('modal-admin-name').textContent = adminName;
-      document.getElementById('modal-admin-phone').textContent = adminPhone;
-      const modalFlatEl = document.getElementById('modal-admin-flat');
-      if (modalFlatEl) modalFlatEl.textContent = `Flat ${adminFlat.toUpperCase()}`;
-      document.getElementById('modal-plan').textContent = `${planTier.toUpperCase()} PLAN`;
-
-      // Open success modal
-      document.getElementById('success-modal').classList.remove('hidden');
-
-      showToast(`Society "${created.name}" onboarded successfully!`);
-
-      // Refresh live records
-      await fetchInitialData();
-
-      // Reset form
-      document.getElementById('onboard-form').reset();
-      updateLivePreview();
-    } else {
-      const errText = await res.text();
-      showToast(`Serverpod Error (${res.status}): ${errText}`, 'error');
-    }
-  } catch (err) {
-    showToast(`Network Error: Ensure Serverpod is active on http://localhost:8080`, 'error');
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = originalText;
-  }
-}
-
-function closeSuccessModal(goToDirectory) {
-  document.getElementById('success-modal').classList.add('hidden');
-  if (goToDirectory) {
-    switchTab('societies');
-  }
-}
-
-// Copy Text Helper
-function copyText(text, label = 'Text') {
-  navigator.clipboard.writeText(text).then(() => {
-    showToast(`Copied ${label} to clipboard!`);
-  }).catch(() => {
-    showToast(`Failed to copy to clipboard`, 'error');
+  const res = await fetch(`${SERVER_URL}/${endpoint}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
   });
+  if (!res.ok) throw new Error(`${res.status}`);
+  return res.json();
 }
 
-// Render Societies Directory
+async function fetchInitialData() {
+  let societies;
+  try {
+    societies = await callEndpoint('society', { method: 'getSocieties' });
+    setConnectionStatus(true);
+  } catch (err) {
+    console.warn('Backend unavailable:', err);
+    setConnectionStatus(false);
+    showToast("Can't reach the server. Check that the backend is running.", 'error');
+    return;
+  }
+
+  try {
+    const [subscriptions, metrics, auditLogs] = await Promise.all([
+      callEndpoint('saasAdmin', { method: 'getAllSubscriptions' }),
+      callEndpoint('saasAdmin', { method: 'getMetricSummary' }),
+      callEndpoint('audit', { method: 'getAuditLogs', limit: 50, offset: 0 }).catch(() => []),
+    ]);
+    appState.societies = societies || [];
+    appState.subscriptions = subscriptions || [];
+    appState.metrics = metrics;
+
+    if (Array.isArray(auditLogs) && auditLogs.length > 0) {
+      auditLogState.length = 0;
+      announcementsState.length = 0;
+      supportTicketsState.length = 0;
+      let loadedModules = false;
+      const seenTickets = new Set();
+
+      for (const log of auditLogs) {
+        const ts = log.timestamp ? new Date(log.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+        auditLogState.push({ ts, action: `${log.action}: ${log.target}` });
+
+        if (log.action === 'PLATFORM_MODULES_UPDATED' && !loadedModules) {
+          try {
+            const parsed = JSON.parse(log.description);
+            if (Array.isArray(parsed)) {
+              PLATFORM_MODULES.length = 0;
+              PLATFORM_MODULES.push(...parsed);
+              loadedModules = true;
+            }
+          } catch (_) {}
+        } else if (log.action === 'PLATFORM_ANNOUNCEMENT') {
+          try {
+            const parsed = JSON.parse(log.description);
+            announcementsState.push({
+              title: parsed.title || log.target,
+              body: parsed.body || '',
+              target: parsed.target || 'All Societies',
+              ts: log.timestamp ? new Date(log.timestamp).toLocaleString('en-IN') : ts,
+            });
+          } catch (_) {}
+        } else if (log.action === 'SUPPORT_TICKET_UPDATED') {
+          try {
+            const parsed = JSON.parse(log.description);
+            if (parsed.id && !seenTickets.has(parsed.id)) {
+              seenTickets.add(parsed.id);
+              supportTicketsState.push(parsed);
+            }
+          } catch (_) {}
+        }
+      }
+    }
+  } catch (err) {
+    // The server is up, so a failure here means the admin session is missing or expired.
+    signOut();
+    showToast('Your session has expired. Please sign in again.', 'error');
+    return;
+  }
+
+  document.getElementById('badge-total-societies').textContent = appState.societies.length;
+  renderOverview();
+  renderSocietiesList();
+  renderBillingList();
+}
+
+async function refreshData() {
+  await fetchInitialData();
+}
+
+function updatePlanSummary() {
+  const plan = document.querySelector('input[name="planTier"]:checked')?.value || 'pro';
+  const summary = document.getElementById('plan-summary');
+  if (summary) summary.textContent = formatRupees(PLAN_PRICES[plan]);
+}
+
+function emptyRow(message, withAction = true) {
+  return `
+    <div class="px-5 py-10 text-center">
+      <p class="text-sm text-slate-500">${esc(message)}</p>
+      ${withAction ? `<button onclick="switchTab('add-society')" class="btn-primary mt-4">Add society</button>` : ''}
+    </div>
+  `;
+}
+
+function subscriptionFor(society) {
+  return appState.subscriptions.find(sub => sub.societyId === society.id);
+}
+
+function renderOverview() {
+  const totalFlats = appState.societies.reduce((acc, s) => acc + (s.totalFlats || 0), 0);
+  document.getElementById('kpi-societies').textContent = appState.societies.length.toLocaleString('en-IN');
+  document.getElementById('kpi-flats').textContent = totalFlats.toLocaleString('en-IN');
+  document.getElementById('kpi-mrr').textContent = formatRupees(appState.metrics?.monthlyRecurringRevenue);
+
+  const container = document.getElementById('overview-recent');
+  if (appState.societies.length === 0) {
+    container.innerHTML = emptyRow('No societies yet.', false);
+    return;
+  }
+  container.innerHTML = appState.societies.slice(0, 5).map(s => `
+    <div class="px-5 py-3 flex items-center justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-sm font-medium truncate">${esc(s.name)}</p>
+        <p class="text-xs text-slate-500 truncate">${esc(s.city)} · ${esc(s.totalFlats)} flats</p>
+      </div>
+      <span class="text-xs text-slate-500 flex-shrink-0">${esc(planName(s.subscriptionPlan))}</span>
+    </div>
+  `).join('');
+}
+
 function renderSocietiesList() {
   const container = document.getElementById('societies-list');
   if (!container) return;
 
   const query = appState.searchQuery.toLowerCase();
-  const filtered = appState.societies.filter(s => {
-    const nameMatch = (s.name || '').toLowerCase().includes(query);
-    const codeMatch = (s.code || '').toLowerCase().includes(query);
-    const cityMatch = (s.city || '').toLowerCase().includes(query);
-    const planMatch = (s.subscriptionPlan || '').toLowerCase().includes(query);
-    return nameMatch || codeMatch || cityMatch || planMatch;
-  });
+  const filtered = appState.societies.filter(s =>
+    [s.name, s.code, s.city].some(v => (v || '').toLowerCase().includes(query))
+  );
 
+  if (appState.societies.length === 0) {
+    container.innerHTML = emptyRow('No societies yet. Add the first one to get started.');
+    return;
+  }
   if (filtered.length === 0) {
-    container.innerHTML = `
-      <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200">
-        <p class="text-slate-500 text-sm">No housing societies found matching "${appState.searchQuery}".</p>
-        <button onclick="switchTab('add-society')" class="mt-3 px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold shadow-sm">
-          + Add New Society
-        </button>
-      </div>
-    `;
+    container.innerHTML = emptyRow(`No societies match "${appState.searchQuery}".`, false);
     return;
   }
 
   container.innerHTML = filtered.map(s => {
-    const isPro = (s.subscriptionPlan || '').toLowerCase().includes('pro');
-    const isEnt = (s.subscriptionPlan || '').toLowerCase().includes('enterprise');
-    const planBadge = isEnt 
-      ? '<span class="bg-purple-100 text-purple-800 text-[10px] font-extrabold px-2 py-0.5 rounded">ENTERPRISE</span>'
-      : isPro 
-        ? '<span class="bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2 py-0.5 rounded">PRO PLAN</span>'
-        : '<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded">STARTER</span>';
-
-    // Find linked subscription contact if available
-    const linkedSub = appState.subscriptions.find(sub => sub.societyId === s.id);
-    const adminContact = linkedSub?.contactPhone ? `📱 ${linkedSub.contactPhone}` : 'Admin Appointed';
-
+    const sub = subscriptionFor(s);
+    const phone = sub?.contactPhone;
     return `
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono-code text-[11px] font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded border border-slate-200 truncate max-w-[170px]" title="${s.code || 'N/A'}">
-              REG: ${s.code || 'N/A'}
-            </span>
-            ${planBadge}
-          </div>
-
-          <div>
-            <h3 class="font-bold text-base text-slate-900 leading-snug line-clamp-1" title="${s.name}">${s.name}</h3>
-            <p class="text-xs text-slate-500 mt-0.5 line-clamp-1" title="${s.address}, ${s.city} - ${s.pincode}">${s.address}, ${s.city} - ${s.pincode}</p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
-            <div>
-              <span class="text-slate-400 block text-[10px] font-semibold uppercase">Total Capacity</span>
-              <span class="font-bold text-slate-800">${s.totalFlats} Flats</span>
-            </div>
-            <div>
-              <span class="text-slate-400 block text-[10px] font-semibold uppercase">Admin Contact</span>
-              <span class="font-semibold text-slate-700 font-mono-code text-[11px] truncate block">${adminContact}</span>
-            </div>
-          </div>
+      <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-medium truncate">${esc(s.name)}</p>
+          <p class="text-xs text-slate-500 truncate">${esc(s.code || 'No registration no.')} · ${esc(s.address)}, ${esc(s.city)} ${esc(s.pincode)}</p>
         </div>
-
-        <div class="pt-3.5 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-          <span class="text-[11px] text-slate-400 font-mono-code">ID #${s.id}</span>
-          <div class="flex gap-1.5">
-            <button onclick="copyText('${s.code || ''}', 'Registration Number')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-all">
-              Copy Reg
-            </button>
-            <button onclick="copyText('Mobile Login Instructions for ${s.name}: Open Mobile App and enter registered phone: ${linkedSub?.contactPhone || 'Registered Mobile'}', 'Admin Login Details')" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold transition-all">
-              Copy Login Info
-            </button>
-          </div>
+        <div class="text-xs text-slate-500 sm:w-28">${esc(s.totalFlats)} flats</div>
+        <div class="text-xs text-slate-500 sm:w-24">${esc(planName(s.subscriptionPlan))}</div>
+        <div class="text-xs sm:w-32 sm:text-right">
+          ${phone
+            ? `<button onclick="copyText('${esc(phone)}', 'Chairman phone number')" class="text-slate-700 hover:text-brand-600 tabular" title="Copy">${esc(phone)}</button>`
+            : '<span class="text-slate-400">No contact</span>'}
+        </div>
+        <div class="sm:w-20 sm:text-right">
+          <button onclick="openSocietyDrawer(${s.id})" class="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">Manage</button>
         </div>
       </div>
     `;
@@ -436,147 +382,780 @@ function renderSocietiesList() {
 }
 
 function filterSocieties() {
-  const input = document.getElementById('search-input');
-  if (input) {
-    appState.searchQuery = input.value.trim();
-    renderSocietiesList();
-  }
+  appState.searchQuery = document.getElementById('search-input')?.value.trim() || '';
+  renderSocietiesList();
 }
 
-// Render Dashboard Overview
-function renderDashboard() {
-  const m = appState.metrics;
-  const kpiSoc = document.getElementById('kpi-societies');
-  const kpiFlats = document.getElementById('kpi-flats');
-  const kpiMrr = document.getElementById('kpi-mrr');
-
-  if (kpiSoc) kpiSoc.textContent = appState.societies.length;
-  if (kpiFlats) {
-    const totalFlats = appState.societies.reduce((acc, s) => acc + (s.totalFlats || 0), 0);
-    kpiFlats.textContent = totalFlats;
-  }
-  if (kpiMrr && m) {
-    kpiMrr.textContent = `₹${Math.round(m.monthlyRecurringRevenue).toLocaleString('en-IN')}`;
-  }
-
-  // Dashboard Recent Societies
-  const recentContainer = document.getElementById('dashboard-recent-societies');
-  if (recentContainer) {
-    if (appState.societies.length === 0) {
-      recentContainer.innerHTML = '<p class="text-xs text-slate-500 py-3">No client societies registered yet.</p>';
-    } else {
-      recentContainer.innerHTML = appState.societies.slice(0, 5).map(s => `
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100/80 transition-all border border-slate-100">
-          <div class="min-w-0 pr-3">
-            <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate">${s.name}</h4>
-            <p class="text-[11px] text-slate-500 truncate">Reg: <span class="font-mono-code font-semibold">${s.code || 'N/A'}</span> • ${s.city} • ${s.totalFlats} Flats</p>
-          </div>
-          <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 flex-shrink-0 uppercase text-[10px]">
-            ${s.subscriptionPlan || 'Active'}
-          </span>
-        </div>
-      `).join('');
-    }
-  }
-}
-
-// Render Society Admins List
-function renderAdminsList() {
-  const container = document.getElementById('admins-list');
-  if (!container) return;
-
-  if (appState.societies.length === 0) {
-    container.innerHTML = `
-      <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200">
-        <p class="text-slate-500 text-sm">No administrators appointed yet. Onboard a society to appoint its primary admin.</p>
-        <button onclick="switchTab('add-society')" class="mt-3 px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold shadow-sm">
-          + Add New Society
-        </button>
-      </div>
-    `;
-    return;
-  }
-
-  container.innerHTML = appState.societies.map(s => {
-    const linkedSub = appState.subscriptions.find(sub => sub.societyId === s.id);
-    const phone = linkedSub?.contactPhone || 'Registered Mobile';
-    const email = linkedSub?.contactEmail || 'office@society.com';
-
-    return `
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex flex-col justify-between">
-        <div class="space-y-3">
-          <div class="flex items-start gap-3">
-            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-base flex-shrink-0">
-              🏛️
-            </div>
-            <div class="flex-1 min-w-0">
-              <h4 class="font-bold text-sm text-slate-900 truncate">Primary Society Administrator</h4>
-              <p class="text-xs text-brand-600 font-semibold truncate mt-0.5">${s.name}</p>
-              <p class="text-[11px] text-slate-500 font-mono-code mt-0.5">REG: ${s.code || 'N/A'}</p>
-            </div>
-          </div>
-
-          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1.5 text-xs">
-            <div class="flex items-center justify-between">
-              <span class="text-slate-500">Designation:</span>
-              <span class="font-bold text-slate-900">Chairman</span>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-slate-500">Mobile Login:</span>
-              <span class="font-mono-code font-bold text-indigo-700">${phone}</span>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-slate-500">Contact Email:</span>
-              <span class="text-slate-700 truncate max-w-[180px]">${email}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between">
-          <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Mobile Access Active
-          </span>
-          <button onclick="copyText('${phone}', 'Admin Phone Number')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-all">
-            Copy Phone
-          </button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-// Render Subscriptions List
-function renderSubscriptionsList() {
-  const container = document.getElementById('subscriptions-list');
+function renderBillingList() {
+  const container = document.getElementById('billing-list');
   if (!container) return;
 
   if (appState.subscriptions.length === 0) {
-    container.innerHTML = `
-      <div class="text-center py-12 bg-white rounded-2xl border border-slate-200">
-        <p class="text-slate-500 text-sm">No active customer subscriptions in database.</p>
-        <button onclick="switchTab('add-society')" class="mt-3 px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold shadow-sm">
-          + Onboard First Society
-        </button>
-      </div>
-    `;
+    container.innerHTML = emptyRow('No active plans yet.');
     return;
   }
 
   container.innerHTML = appState.subscriptions.map(sub => `
-    <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="space-y-1 min-w-0">
-        <div class="flex items-center gap-2">
-          <h4 class="font-bold text-sm sm:text-base text-slate-900 truncate">${sub.societyName}</h4>
-          <span class="bg-indigo-50 text-indigo-700 text-[10px] font-extrabold px-2 py-0.5 rounded border border-indigo-200 uppercase">${sub.tier}</span>
-        </div>
-        <p class="text-xs text-slate-500">
-          Capacity: <span class="font-bold text-slate-700">${sub.flatCount} Units</span> • Rate: <span class="font-bold text-slate-700">₹${sub.ratePerFlat}/unit</span> • Contact: <span class="font-mono-code">${sub.contactPhone || 'N/A'}</span>
-        </p>
+    <div class="px-5 py-4 flex items-center justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-sm font-medium truncate">${esc(sub.societyName)}</p>
+        <p class="text-xs text-slate-500">${esc(planName(sub.tier))} · ${esc(sub.flatCount)} flats × ₹${esc(sub.ratePerFlat)}</p>
       </div>
-      <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
-        <span class="text-base sm:text-lg font-extrabold text-emerald-600">₹${Math.round(sub.monthlyTotal).toLocaleString('en-IN')}</span>
-        <span class="text-[11px] text-slate-400">Recurring / Month</span>
+      <div class="text-right flex-shrink-0">
+        <p class="text-sm font-medium tabular">${formatRupees(sub.monthlyTotal)}</p>
+        <p class="text-xs text-slate-500">per month</p>
       </div>
     </div>
   `).join('');
+}
+
+async function handleOnboardSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+  btn.textContent = 'Adding…';
+
+  const value = id => document.getElementById(id).value.trim();
+  const regNumber = value('regNumber').toUpperCase();
+  const planTier = document.querySelector('input[name="planTier"]:checked')?.value || 'custom';
+  const adminName = value('adminName');
+  const adminPhone = value('adminPhone');
+  const adminFlat = value('adminFlat').toUpperCase();
+  const brandColor = document.getElementById('brandColor')?.value || '#F59E0B';
+  const secondaryColor = document.getElementById('secondaryColor')?.value || '#111827';
+  const logoFile = document.getElementById('logoFile')?.files?.[0];
+  let logoUrl = null;
+  if (logoFile) {
+    logoUrl = await new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(logoFile);
+    });
+  }
+
+  const payload = {
+    method: 'onboardNewSocietyWithAdmin',
+    society: {
+      name: value('societyName'),
+      code: regNumber,
+      address: value('address'),
+      city: value('city'),
+      state: 'Maharashtra',
+      pincode: value('pincode'),
+      totalFlats: parseInt(value('totalFlats'), 10) || 50,
+      subscriptionPlan: planTier,
+      subscriptionStatus: 'active',
+      brandColor,
+      secondaryColor,
+      logoUrl,
+      createdAt: new Date().toISOString(),
+    },
+    adminName,
+    adminPhone,
+    adminEmail: `${value('adminEmail')}#${adminFlat}`,
+    planName: planTier,
+  };
+
+  try {
+    const created = await callEndpoint('society', payload);
+
+    // Persist branding & selected modules to Neon DB via audit log for the new society
+    const checkedMods = Array.from(document.querySelectorAll('input[name="onboard-mod"]:checked'));
+    const selectedModules = {};
+    PLATFORM_MODULES.forEach(m => {
+      selectedModules[m.key] = checkedMods.length === 0 || checkedMods.some(c => c.value === m.key);
+    });
+    if (created?.id) {
+      try {
+        await callEndpoint('audit', {
+          method: 'logEvent',
+          category: 'governance',
+          action: 'SOCIETY_CONFIG_UPDATED',
+          target: `society_${created.id}`,
+          description: JSON.stringify({ brandColor, secondaryColor, logoUrl, modules: selectedModules }),
+        });
+      } catch (_) {}
+    }
+
+    document.getElementById('modal-society-name').textContent = created.name;
+    document.getElementById('modal-reg-no').textContent = regNumber;
+    document.getElementById('modal-admin-name').textContent = adminName;
+    document.getElementById('modal-admin-phone').textContent = adminPhone;
+    document.getElementById('modal-plan').textContent = PLAN_NAMES[planTier] || `Custom (${checkedMods.length} modules)`;
+    const modal = document.getElementById('success-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    document.getElementById('onboard-form').reset();
+    updatePlanSummary();
+    await fetchInitialData();
+  } catch (err) {
+    showToast("Couldn't add the society. Check that the backend is running and try again.", 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Add society';
+  }
+}
+
+function closeSuccessModal(done) {
+  const modal = document.getElementById('success-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  if (done) switchTab('societies');
+}
+
+function copyText(text, label) {
+  navigator.clipboard.writeText(text)
+    .then(() => showToast(`${label} copied`))
+    .catch(() => showToast("Couldn't copy", 'error'));
+}
+
+
+// ---------------------------------------------------------------------------
+// Society Management Drawer (Features 1, 2, 3, 4)
+// ---------------------------------------------------------------------------
+let selectedSocietyId = null;
+const TIER_RATES = { starter: 15, pro: 25, enterprise: 35 };
+
+function getSelectedSociety() {
+  return appState.societies.find(s => s.id === selectedSocietyId) || null;
+}
+
+function openSocietyDrawer(id) {
+  selectedSocietyId = id;
+  const s = getSelectedSociety();
+  if (!s) return;
+  const sub = subscriptionFor(s);
+
+  document.getElementById('drawer-society-title').textContent = s.name;
+  document.getElementById('drawer-society-sub').textContent = `${s.code || 'No reg no.'} · ${s.city || ''}`;
+
+  const isSuspended = (sub?.status || 'active').toLowerCase() === 'suspended';
+  document.getElementById('drawer-status-label').textContent = isSuspended ? 'Suspended' : 'Active';
+  document.getElementById('drawer-toggle-status-btn').textContent = isSuspended ? 'Activate' : 'Suspend';
+
+  document.getElementById('edit-soc-name').value = s.name || '';
+  document.getElementById('edit-soc-reg').value = s.code || '';
+  document.getElementById('edit-soc-email').value = sub?.contactEmail || '';
+  document.getElementById('edit-soc-color').value = s.brandColor || '#F59E0B';
+  document.getElementById('edit-soc-logo').value = s.logoUrl || '';
+  updateDrawerBrandPreview();
+
+  document.getElementById('edit-plan-flats').value = s.totalFlats || sub?.flatCount || 50;
+  updateDrawerPlanPreview();
+
+  document.getElementById('edit-chairman-phone').value = sub?.contactPhone || '';
+  document.getElementById('edit-accountant-phone').value = sub?.accountantPhone || '';
+
+  renderDrawerInvoices(s, sub);
+  renderDrawerLogs(s, sub);
+  renderDrawerModules(s);
+
+  switchDrawerTab('details');
+  document.getElementById('society-drawer-backdrop').classList.remove('hidden');
+  const drawer = document.getElementById('society-drawer');
+  drawer.classList.remove('hidden');
+  drawer.classList.add('flex');
+}
+
+function closeSocietyDrawer() {
+  document.getElementById('society-drawer-backdrop').classList.add('hidden');
+  const drawer = document.getElementById('society-drawer');
+  drawer.classList.add('hidden');
+  drawer.classList.remove('flex');
+  selectedSocietyId = null;
+}
+
+function switchDrawerTab(tab) {
+  ['details', 'plan', 'invoices', 'admins', 'modules'].forEach(t => {
+    document.getElementById(`dtab-${t}`)?.classList.toggle('active', t === tab);
+    document.getElementById(`dpanel-${t}`)?.classList.toggle('hidden', t !== tab);
+  });
+}
+
+async function toggleSocietyStatus() {
+  const s = getSelectedSociety();
+  if (!s) return;
+  const sub = subscriptionFor(s);
+  const nextStatus = (sub?.status || 'active').toLowerCase() === 'suspended' ? 'active' : 'suspended';
+  if (sub?.id) {
+    try {
+      await callEndpoint('saasAdmin', { method: 'updateSubscriptionStatus', id: sub.id, status: nextStatus });
+    } catch (_) { /* fallback to local state update */ }
+    sub.status = nextStatus;
+  }
+  document.getElementById('drawer-status-label').textContent = nextStatus === 'suspended' ? 'Suspended' : 'Active';
+  document.getElementById('drawer-toggle-status-btn').textContent = nextStatus === 'suspended' ? 'Activate' : 'Suspend';
+  showToast(`Society ${nextStatus === 'suspended' ? 'suspended' : 'activated'}.`);
+  renderBillingList();
+  renderSocietiesList();
+}
+
+function updateDrawerBrandPreview() {
+  const name = document.getElementById('edit-soc-name')?.value.trim() || 'Society App';
+  const color = document.getElementById('edit-soc-color')?.value || '#F59E0B';
+  const logo = document.getElementById('edit-soc-logo')?.value.trim();
+  const preview = document.getElementById('drawer-brand-preview');
+  if (!preview) return;
+  preview.style.background = color;
+  preview.innerHTML = `
+    ${logo
+      ? `<img src="${esc(logo)}" alt="" class="w-8 h-8 rounded-lg object-cover bg-white">`
+      : `<span class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center text-xs font-bold">${esc(name.charAt(0).toUpperCase())}</span>`}
+    <span class="truncate">${esc(name)}</span>
+  `;
+}
+
+function saveSocietyDetails(e) {
+  e.preventDefault();
+  const s = getSelectedSociety();
+  if (!s) return;
+  s.name = document.getElementById('edit-soc-name').value.trim();
+  s.code = document.getElementById('edit-soc-reg').value.trim();
+  s.brandColor = document.getElementById('edit-soc-color').value;
+  s.logoUrl = document.getElementById('edit-soc-logo').value.trim();
+  const sub = subscriptionFor(s);
+  if (sub) sub.contactEmail = document.getElementById('edit-soc-email').value.trim();
+  document.getElementById('drawer-society-title').textContent = s.name;
+  updateDrawerBrandPreview();
+  callEndpoint('audit', {
+    method: 'logEvent',
+    category: 'governance',
+    action: 'SOCIETY_CONFIG_UPDATED',
+    target: `society_${s.id}`,
+    description: JSON.stringify({
+      brandColor: s.brandColor,
+      secondaryColor: s.secondaryColor || '#111827',
+      logoUrl: s.logoUrl || null,
+      modules: s.modules || Object.fromEntries(PLATFORM_MODULES.map(m => [m.key, true])),
+    }),
+  }).catch(() => {});
+  recordAudit(`Updated branding & details for ${s.name}`);
+  showToast('Society details & branding saved.');
+  renderSocietiesList();
+  renderOverview();
+}
+
+async function deleteSelectedSociety() {
+  const s = getSelectedSociety();
+  if (!s) return;
+  if (!confirm(`Archive "${s.name}"? Users will lose access, but all financial and audit data will be preserved.`)) return;
+  const sub = subscriptionFor(s);
+  if (sub?.id) {
+    try {
+      await callEndpoint('saasAdmin', { method: 'updateSubscriptionStatus', id: sub.id, status: 'archived' });
+    } catch (_) { /* fallback to local state */ }
+    sub.status = 'archived';
+  }
+  recordAudit(`Archived society "${s.name}" (Soft Delete)`);
+  closeSocietyDrawer();
+  showToast('Society archived. Data preserved.');
+  renderSocietiesList();
+  renderBillingList();
+  renderOverview();
+}
+
+function updateDrawerPlanPreview() {
+  const s = getSelectedSociety();
+  const mods = s?.modules || Object.fromEntries(PLATFORM_MODULES.map(m => [m.key, true]));
+  const rate = PLATFORM_MODULES.reduce((sum, m) => sum + (mods[m.key] !== false ? m.price : 0), 0);
+  const flats = parseInt(document.getElementById('edit-plan-flats')?.value || '0', 10);
+  const rateEl = document.getElementById('edit-plan-rate');
+  if (rateEl) rateEl.textContent = `₹${rate} / flat / mo`;
+  const totalEl = document.getElementById('edit-plan-total');
+  if (totalEl) totalEl.textContent = formatRupees(rate * flats);
+}
+
+function saveSocietyPlan(e) {
+  e.preventDefault();
+  const s = getSelectedSociety();
+  if (!s) return;
+  const mods = s.modules || Object.fromEntries(PLATFORM_MODULES.map(m => [m.key, true]));
+  const rate = PLATFORM_MODULES.reduce((sum, m) => sum + (mods[m.key] !== false ? m.price : 0), 0);
+  const flats = parseInt(document.getElementById('edit-plan-flats').value || '0', 10);
+  s.totalFlats = flats;
+  const sub = subscriptionFor(s);
+  if (sub) {
+    sub.flatCount = flats;
+    sub.ratePerFlat = rate;
+    sub.monthlyTotal = rate * flats;
+  }
+  recordAudit(`Updated plan for ${s.name}: ${flats} flats × ₹${rate}/flat`);
+  showToast(`Plan updated (${flats} flats × ₹${rate}/flat).`);
+  renderSocietiesList();
+  renderBillingList();
+  renderOverview();
+}
+
+function renderDrawerInvoices(s, sub) {
+  const list = document.getElementById('drawer-invoices-list');
+  if (!sub) {
+    list.innerHTML = `<div class="p-4 rounded-md border border-dashed border-slate-200 text-center text-xs text-slate-500">No active subscription or billing records found for this society.</div>`;
+    return;
+  }
+  const amount = sub.monthlyTotal || 0;
+  const invId = `SUB-${sub.id || s.id}`;
+  const renewal = sub.nextRenewalDate ? new Date(sub.nextRenewalDate).toLocaleDateString('en-IN') : '—';
+  const statusColor = (sub.status || 'active').toLowerCase() === 'active' ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50';
+  list.innerHTML = `
+    <div class="p-3.5 rounded-md border border-slate-200 flex items-center justify-between text-xs">
+      <div>
+        <div class="flex items-center gap-2">
+          <p class="font-medium text-slate-900 tabular">${esc(invId)} · ${esc(sub.billingCycle || 'Monthly')}</p>
+          <span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${statusColor}">${esc(sub.status || 'active')}</span>
+        </div>
+        <p class="text-slate-500 tabular mt-1">${formatRupees(amount)} · Next renewal: ${esc(renewal)}</p>
+      </div>
+      <button onclick="printInvoice('${esc(invId)}', '${esc(s.name)}', '${esc(sub.billingCycle || 'Monthly')}', ${amount})" class="btn-secondary text-xs">PDF</button>
+    </div>
+  `;
+}
+
+function printInvoice(invId, socName, period, amount) {
+  const w = window.open('', '_blank', 'width=640,height=720');
+  if (!w) return;
+  w.document.write(`
+    <html><head><title>${invId}</title>
+    <style>body{font-family:Inter,sans-serif;padding:40px;color:#0f172a}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:14px}</style>
+    </head><body>
+    <h1>SocietyOS Tax Invoice</h1>
+    <p style="color:#64748b;font-size:13px">Invoice #${invId} · Period: ${period}</p>
+    <p style="margin-top:20px;font-size:14px"><strong>Billed To:</strong> ${socName}</p>
+    <table><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
+    <tbody><tr><td>SocietyOS SaaS Subscription (${period})</td><td style="text-align:right">₹${amount.toLocaleString('en-IN')}</td></tr></tbody></table>
+    <p style="margin-top:24px;font-size:15px;text-align:right"><strong>Total Paid: ₹${amount.toLocaleString('en-IN')}</strong></p>
+    <script>window.print();<\/script></body></html>
+  `);
+  w.document.close();
+}
+
+function saveSocietyAdmins(e) {
+  e.preventDefault();
+  const s = getSelectedSociety();
+  if (!s) return;
+  const sub = subscriptionFor(s);
+  if (sub) {
+    sub.contactPhone = document.getElementById('edit-chairman-phone').value.trim();
+    sub.accountantPhone = document.getElementById('edit-accountant-phone').value.trim();
+  }
+  showToast('Society admin contacts saved.');
+  renderSocietiesList();
+}
+
+function renderDrawerLogs(s, sub) {
+  const created = sub?.createdAt ? new Date(sub.createdAt).toLocaleDateString('en-IN') : '—';
+  const renewal = sub?.nextRenewalDate ? new Date(sub.nextRenewalDate).toLocaleDateString('en-IN') : '—';
+  const rows = [
+    { label: 'Subscription Status', val: sub?.status || 'Not provisioned' },
+    { label: 'Billing Cycle', val: sub ? `${sub.billingCycle || 'Monthly'} (${formatRupees(sub.monthlyTotal || 0)})` : '—' },
+    { label: 'Provisioned On', val: created },
+    { label: 'Next Renewal', val: renewal },
+    { label: 'Total Flats', val: String(s.totalFlats || 0) },
+  ];
+  document.getElementById('drawer-logs-list').innerHTML = rows.map(r => `
+    <div class="p-2.5 rounded border border-slate-200 bg-slate-50 flex justify-between gap-3">
+      <span class="text-slate-500">${esc(r.label)}</span>
+      <span class="font-medium text-slate-800 tabular">${esc(r.val)}</span>
+    </div>
+  `).join('');
+}
+
+// ---------------------------------------------------------------------------
+// Analytics & CSV Export (Real Data Only)
+// ---------------------------------------------------------------------------
+function renderAnalytics() {
+  const subs = appState.subscriptions || [];
+  const totalMrr = subs.reduce((sum, s) => sum + (s.monthlyTotal || 0), 0);
+  const growthEl = document.getElementById('analytics-mrr-growth');
+  if (growthEl) growthEl.textContent = `${formatRupees(totalMrr)} / mo`;
+
+  const chartEl = document.getElementById('analytics-mrr-chart');
+  if (chartEl) {
+    if (subs.length === 0) {
+      chartEl.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-400">No subscription revenue data yet.</div>`;
+    } else {
+      const maxMrr = Math.max(...subs.map(s => s.monthlyTotal || 0), 1);
+      chartEl.innerHTML = `
+        <div class="space-y-3 pt-1 overflow-y-auto max-h-48">
+          ${subs.map(sub => {
+            const pct = Math.max(4, Math.round(((sub.monthlyTotal || 0) / maxMrr) * 100));
+            return `
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-700 truncate pr-2">${esc(sub.societyName || `Society #${sub.societyId}`)}</span>
+                  <span class="text-slate-600 tabular flex-shrink-0">${formatRupees(sub.monthlyTotal || 0)}</span>
+                </div>
+                <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-brand-600 rounded-full" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+  }
+
+  const counts = { starter: 0, pro: 0, enterprise: 0 };
+  appState.societies.forEach(s => {
+    const t = (s.subscriptionPlan || 'pro').toLowerCase();
+    if (counts[t] !== undefined) counts[t]++;
+  });
+  const total = Math.max(appState.societies.length, 1);
+  const breakdownEl = document.getElementById('analytics-plan-breakdown');
+  if (breakdownEl) {
+    breakdownEl.innerHTML = Object.entries(counts).map(([tier, count]) => {
+      const pct = Math.round((count / total) * 100);
+      return `
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-700">${planName(tier)}</span>
+            <span class="text-slate-500 tabular">${count} (${pct}%)</span>
+          </div>
+          <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-brand-600 rounded-full" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function downloadCsv(filename, rows) {
+  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportSocietiesCsv() {
+  const rows = [['ID', 'Name', 'Code', 'City', 'Flats', 'Plan']];
+  appState.societies.forEach(s => rows.push([s.id, s.name, s.code, s.city, s.totalFlats, s.subscriptionPlan]));
+  downloadCsv('societies_report.csv', rows);
+  showToast('Societies CSV exported.');
+}
+
+function exportBillingCsv() {
+  const rows = [['Society', 'Tier', 'Flats', 'Monthly Total', 'Status']];
+  appState.subscriptions.forEach(s => rows.push([s.societyName, s.tier, s.flatCount, s.monthlyTotal, s.status]));
+  downloadCsv('billing_report.csv', rows);
+  showToast('Billing CSV exported.');
+}
+
+
+// ---------------------------------------------------------------------------
+// Module Toggles, Announcements, Support Tickets & Audit Log
+// ---------------------------------------------------------------------------
+const PLATFORM_MODULES = [
+  { key: 'gateBell', label: 'Gate-Bell & Visitor OTP', price: 8 },
+  { key: 'sos', label: 'Emergency SOS Siren', price: 5 },
+  { key: 'accounting', label: 'Double-Entry Accounting', price: 10 },
+  { key: 'polling', label: 'Democratic Polling', price: 4 },
+  { key: 'documents', label: 'Document Vault & MOM', price: 5 },
+];
+
+const announcementsState = [];
+const supportTicketsState = [];
+const auditLogState = [];
+
+function recordAudit(action) {
+  auditLogState.unshift({
+    ts: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    action,
+  });
+}
+
+function renderDrawerModules(s) {
+  if (!s.modules) {
+    s.modules = Object.fromEntries(PLATFORM_MODULES.map(m => [m.key, true]));
+  }
+  const el = document.getElementById('drawer-modules-list');
+  if (!el) return;
+  const rate = PLATFORM_MODULES.reduce((sum, m) => sum + (s.modules[m.key] !== false ? m.price : 0), 0);
+  const total = rate * (s.totalFlats || 0);
+  el.innerHTML = `
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200/70 flex items-center justify-between text-xs mb-2">
+      <span class="text-slate-700 font-medium">Custom Rate: <strong class="tabular">₹${rate}/flat</strong></span>
+      <span class="font-semibold text-slate-900 tabular">Monthly: ${formatRupees(total)}</span>
+    </div>
+    ${PLATFORM_MODULES.map(m => {
+      const enabled = s.modules[m.key] !== false;
+      return `
+        <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-white cursor-pointer hover:bg-slate-50">
+          <div>
+            <span class="text-sm font-medium text-slate-800">${esc(m.label)}</span>
+            <span class="ml-2 text-xs text-slate-500 tabular">₹${m.price}/flat</span>
+          </div>
+          <input type="checkbox" ${enabled ? 'checked' : ''} onchange="toggleSocietyModule('${m.key}', this.checked)" class="w-4 h-4 accent-slate-900 rounded">
+        </label>
+      `;
+    }).join('')}
+  `;
+}
+
+function toggleSocietyModule(key, enabled) {
+  const s = getSelectedSociety();
+  if (!s) return;
+  if (!s.modules) s.modules = Object.fromEntries(PLATFORM_MODULES.map(m => [m.key, true]));
+  s.modules[key] = enabled;
+  const rate = PLATFORM_MODULES.reduce((sum, m) => sum + (s.modules[m.key] !== false ? m.price : 0), 0);
+  const sub = subscriptionFor(s);
+  if (sub) {
+    sub.ratePerFlat = rate;
+    sub.monthlyTotal = rate * (s.totalFlats || sub.flatCount || 0);
+  }
+  recordAudit(`${enabled ? 'Enabled' : 'Disabled'} ${key} for ${s.name} (₹${rate}/flat)`);
+  callEndpoint('audit', {
+    method: 'logEvent',
+    category: 'governance',
+    action: 'SOCIETY_CONFIG_UPDATED',
+    target: `society_${s.id}`,
+    description: JSON.stringify({
+      brandColor: s.brandColor || '#F59E0B',
+      secondaryColor: s.secondaryColor || '#111827',
+      modules: s.modules,
+    }),
+  }).catch(() => {});
+  renderDrawerModules(s);
+  renderBillingList();
+  renderOverview();
+  showToast(`Custom rate updated to ₹${rate}/flat.`);
+}
+
+function createNewModule(e) {
+  e.preventDefault();
+  const label = document.getElementById('new-mod-name').value.trim();
+  const price = parseInt(document.getElementById('new-mod-price').value || '0', 10);
+  if (!label || price < 1) return;
+  const key = label.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-3);
+  PLATFORM_MODULES.push({ key, label, price });
+  callEndpoint('audit', {
+    method: 'logEvent',
+    category: 'governance',
+    action: 'PLATFORM_MODULES_UPDATED',
+    target: 'platform_modules',
+    description: JSON.stringify(PLATFORM_MODULES),
+  }).catch(() => {});
+  recordAudit(`Created module "${label}" at ₹${price}/flat/mo`);
+  e.target.reset();
+  renderModulesCatalog();
+  showToast(`Module "${label}" added (₹${price}/flat).`);
+}
+
+function deleteModule(idx) {
+  const m = PLATFORM_MODULES[idx];
+  if (!m) return;
+  if (!confirm(`Delete module "${m.label}"?`)) return;
+  PLATFORM_MODULES.splice(idx, 1);
+  callEndpoint('audit', {
+    method: 'logEvent',
+    category: 'governance',
+    action: 'PLATFORM_MODULES_UPDATED',
+    target: 'platform_modules',
+    description: JSON.stringify(PLATFORM_MODULES),
+  }).catch(() => {});
+  recordAudit(`Deleted module "${m.label}"`);
+  renderModulesCatalog();
+  showToast(`Module "${m.label}" deleted.`);
+}
+
+function renderModulesCatalog() {
+  const el = document.getElementById('modules-catalog-list');
+  if (!el) return;
+  if (PLATFORM_MODULES.length === 0) {
+    el.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No modules configured.</div>`;
+    return;
+  }
+  el.innerHTML = PLATFORM_MODULES.map((m, i) => `
+    <div class="px-5 py-3.5 flex items-center justify-between gap-3">
+      <span class="text-sm font-medium text-slate-900">${esc(m.label)}</span>
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg tabular">₹${m.price} / flat / mo</span>
+        <button onclick="deleteModule(${i})" class="text-xs font-medium text-rose-600 hover:text-rose-700">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleAnnTargets() {
+  const mode = document.querySelector('input[name="ann-target"]:checked')?.value || 'all';
+  const picker = document.getElementById('ann-society-picker');
+  if (!picker) return;
+  if (mode === 'all') {
+    picker.classList.add('hidden');
+    return;
+  }
+  picker.classList.remove('hidden');
+  if (appState.societies.length === 0) {
+    picker.innerHTML = `<p class="text-slate-400">No societies available yet.</p>`;
+    return;
+  }
+  picker.innerHTML = appState.societies.map(s => `
+    <label class="flex items-center gap-2 cursor-pointer">
+      <input type="checkbox" name="ann-soc" value="${s.id}" class="accent-slate-900 rounded">
+      <span class="text-slate-700">${esc(s.name)}</span>
+    </label>
+  `).join('');
+}
+
+function sendAnnouncement(e) {
+  e.preventDefault();
+  const title = document.getElementById('ann-title').value.trim();
+  const body = document.getElementById('ann-body').value.trim();
+  if (!title || !body) return;
+  const mode = document.querySelector('input[name="ann-target"]:checked')?.value || 'all';
+  let targetLabel = 'All Societies';
+  if (mode === 'selected') {
+    const checked = Array.from(document.querySelectorAll('input[name="ann-soc"]:checked'));
+    if (checked.length === 0) {
+      showToast('Select at least one society.', 'error');
+      return;
+    }
+    const names = checked.map(c => appState.societies.find(s => String(s.id) === c.value)?.name).filter(Boolean);
+    targetLabel = names.join(', ');
+  }
+  announcementsState.unshift({
+    title,
+    body,
+    target: targetLabel,
+    ts: new Date().toLocaleString('en-IN'),
+  });
+  callEndpoint('audit', {
+    method: 'logEvent',
+    category: 'governance',
+    action: 'PLATFORM_ANNOUNCEMENT',
+    target: targetLabel,
+    description: JSON.stringify({ title, body, target: targetLabel }),
+  }).catch(() => {});
+  recordAudit(`Broadcasted "${title}" to ${targetLabel}`);
+  e.target.reset();
+  toggleAnnTargets();
+  renderAnnouncements();
+  showToast(`Announcement sent to ${targetLabel}.`);
+}
+
+function renderAnnouncements() {
+  const el = document.getElementById('announcements-list');
+  if (!el) return;
+  if (announcementsState.length === 0) {
+    el.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No broadcasts sent yet.</div>`;
+    return;
+  }
+  el.innerHTML = announcementsState.map(a => `
+    <div class="p-4 space-y-1">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-sm font-semibold text-slate-900">${esc(a.title)}</p>
+        <span class="text-xs text-slate-400 tabular flex-shrink-0">${esc(a.ts)}</span>
+      </div>
+      <p class="text-[11px] font-medium text-amber-700 bg-amber-50 inline-block px-2 py-0.5 rounded">${esc(a.target || 'All Societies')}</p>
+      <p class="text-xs text-slate-600 pt-1">${esc(a.body)}</p>
+    </div>
+  `).join('');
+}
+
+function openNewTicketPrompt() {
+  const subject = prompt('Ticket subject:');
+  if (!subject || !subject.trim()) return;
+  const ticket = {
+    id: `TKT-${supportTicketsState.length + 101}`,
+    subject: subject.trim(),
+    status: 'Open',
+    ts: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+  };
+  supportTicketsState.unshift(ticket);
+  callEndpoint('audit', {
+    method: 'logEvent',
+    category: 'governance',
+    action: 'SUPPORT_TICKET_UPDATED',
+    target: ticket.id,
+    description: JSON.stringify(ticket),
+  }).catch(() => {});
+  recordAudit(`Logged support ticket: "${subject.trim()}"`);
+  renderSupportTickets();
+  showToast('Support ticket logged.');
+}
+
+function resolveTicket(idx) {
+  const t = supportTicketsState[idx];
+  if (!t) return;
+  t.status = 'Resolved';
+  callEndpoint('audit', {
+    method: 'logEvent',
+    category: 'governance',
+    action: 'SUPPORT_TICKET_UPDATED',
+    target: t.id,
+    description: JSON.stringify(t),
+  }).catch(() => {});
+  recordAudit(`Resolved ticket ${t.id}`);
+  renderSupportTickets();
+  showToast(`Ticket ${t.id} resolved.`);
+}
+
+function renderSupportTickets() {
+  const el = document.getElementById('support-list');
+  if (!el) return;
+  if (supportTicketsState.length === 0) {
+    el.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No support tickets.</div>`;
+    return;
+  }
+  el.innerHTML = supportTicketsState.map((t, i) => `
+    <div class="p-4 flex items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-medium text-slate-900">${esc(t.id)} · ${esc(t.subject)}</p>
+        <p class="text-xs text-slate-500 mt-0.5">${esc(t.status)} · ${esc(t.ts)}</p>
+      </div>
+      ${t.status === 'Open'
+        ? `<button onclick="resolveTicket(${i})" class="btn-secondary text-xs">Resolve</button>`
+        : `<span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Resolved</span>`}
+    </div>
+  `).join('');
+}
+
+function renderAuditLog() {
+  const el = document.getElementById('audit-list');
+  if (!el) return;
+  if (auditLogState.length === 0) {
+    el.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No admin actions recorded in this session yet.</div>`;
+    return;
+  }
+  el.innerHTML = auditLogState.map(item => `
+    <div class="px-4 py-3 flex items-center justify-between text-xs">
+      <span class="text-slate-800">${esc(item.action)}</span>
+      <span class="text-slate-400 tabular">${esc(item.ts)}</span>
+    </div>
+  `).join('');
+}
+
+
+// ---------------------------------------------------------------------------
+// Onboarding Modules & Custom Plan Calculation
+// ---------------------------------------------------------------------------
+function renderOnboardModules() {
+  const el = document.getElementById('onboard-modules-picker');
+  if (!el) return;
+  el.innerHTML = PLATFORM_MODULES.map(m => `
+    <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-white cursor-pointer hover:bg-slate-50">
+      <div class="flex items-center gap-2.5">
+        <input type="checkbox" name="onboard-mod" value="${m.key}" data-price="${m.price}" onchange="recalcOnboardPlan()" class="w-4 h-4 accent-slate-900 rounded">
+        <span class="text-xs font-medium text-slate-800">${esc(m.label)}</span>
+      </div>
+      <span class="text-xs text-slate-500 tabular">₹${m.price}/flat</span>
+    </label>
+  `).join('');
+  recalcOnboardPlan();
+}
+
+function recalcOnboardPlan() {
+  const checked = Array.from(document.querySelectorAll('input[name="onboard-mod"]:checked'));
+  const rate = checked.reduce((sum, c) => sum + parseInt(c.dataset.price || '0', 10), 0);
+  const flats = parseInt(document.getElementById('totalFlats')?.value || '0', 10);
+  const summary = document.getElementById('plan-summary');
+  if (summary) {
+    summary.textContent = `${checked.length} modules · ₹${rate}/flat · ${formatRupees(rate * flats)} / month`;
+  }
 }

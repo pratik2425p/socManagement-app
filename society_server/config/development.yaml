@@ -29,11 +29,11 @@ webServer:
 
 # This is the database setup for your server.
 database:
-  host: localhost
+  host: ep-royal-salad-b3x63sta.c-4.ap-southeast-1.aws.neon.tech
   port: 5432
-  name: society
-  user: postgres
-  #requireSsl: true # defaults to false
+  name: neondb
+  user: neondb_owner
+  requireSsl: true
   #isUnixSocket: true # defaults to false
   #maxConnectionCount: 10 # Defaults to 10, a negative or null value removes the limit
 

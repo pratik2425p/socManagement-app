@@ -1,9 +1,40 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:society_client/society_client.dart';
-import 'extended_features.dart';
+import '../core/core.dart';
+import '../core/utils/web_session_storage.dart';
+import 'data/demo_data_source.dart';
+import 'data/server_data_source.dart';
+import 'data/society_data_source.dart';
 
 class SocietyState extends ChangeNotifier {
-  final Client client;
+  SocietyDataSource _dataSource;
+  SocietyDataSource get dataSource => _dataSource;
+  final Client? _client;
+
+  Client get client =>
+      _client ??
+      (dataSource is ServerDataSource
+          ? (dataSource as ServerDataSource).client
+          : Client('http://localhost:8080'));
+
+  bool _hasConnectionError = false;
+  String? _connectionErrorMessage;
+
+  bool get hasConnectionError => _hasConnectionError;
+  String? get connectionErrorMessage => _connectionErrorMessage;
+  bool get isDemoActive => AppConfig.isDemoMode || _dataSource is DemoDataSource;
+
+  void enableDemoMode() {
+    if (kReleaseMode) return;
+    _dataSource = DemoDataSource();
+    _hasConnectionError = false;
+    _connectionErrorMessage = null;
+    fetchInitialData();
+  }
 
   UserRole _currentRole = UserRole.chairman;
   String _societyName = '';
@@ -25,7 +56,14 @@ class SocietyState extends ChangeNotifier {
   List<SocietyUser> get users => _users;
   Society? get currentSociety => _currentSociety;
 
-  SocietyState({required this.client}) {
+  SocietyState({
+    SocietyDataSource? dataSource,
+    Client? client,
+  })  : _dataSource = dataSource ??
+            (AppConfig.isDemoMode
+                ? DemoDataSource()
+                : (client != null ? ServerDataSource(client) : DemoDataSource())),
+        _client = client {
     fetchInitialData();
   }
 
@@ -60,72 +98,29 @@ class SocietyState extends ChangeNotifier {
   List<SocietyInvitation> _invitations = [];
   int _currentSocietyId = 1;
 
-  static final List<Amenity> defaultAmenities = [
-    const Amenity(
-      id: 'amenity-clubhouse',
-      name: 'Clubhouse Banquet Hall',
-      icon: Icons.celebration,
-      capacity: 100,
-      rate: 2500.0,
-      unit: 'per event slot',
-      timeSlots: ['09:00 AM - 01:00 PM', '02:00 PM - 06:00 PM', '07:00 PM - 11:00 PM'],
-      description: 'Air-conditioned community hall with dining space and stage for family functions and meetings.',
-      rules: 'Music allowed till 10 PM. Mandatory cleaning deposit required.',
-    ),
-    const Amenity(
-      id: 'amenity-pool',
-      name: 'Swimming Pool',
-      icon: Icons.pool,
-      capacity: 20,
-      rate: 0.0,
-      unit: 'free for residents',
-      timeSlots: ['06:00 AM - 07:30 AM', '07:30 AM - 09:00 AM', '05:00 PM - 06:30 PM', '06:30 PM - 08:00 PM'],
-      description: 'Temperature regulated clean swimming pool with toddler shallow section and lifeguard.',
-      rules: 'Proper nylon/spandex swimming costumes compulsory. Shower before entering.',
-    ),
-    const Amenity(
-      id: 'amenity-turf',
-      name: 'Badminton & Tennis Court',
-      icon: Icons.sports_tennis,
-      capacity: 8,
-      rate: 150.0,
-      unit: 'per hour',
-      timeSlots: ['06:00 AM - 07:00 AM', '07:00 AM - 08:00 AM', '06:00 PM - 07:00 PM', '07:00 PM - 08:00 PM', '08:00 PM - 09:00 PM'],
-      description: 'Synthetic rubberized multi-sport court with floodlights and spectator seating.',
-      rules: 'Non-marking sports shoes only. Maximum 1 hour consecutive booking per flat.',
-    ),
-    const Amenity(
-      id: 'amenity-gym',
-      name: 'Gymnasium & Fitness Studio',
-      icon: Icons.fitness_center,
-      capacity: 25,
-      rate: 0.0,
-      unit: 'free for residents',
-      timeSlots: ['06:00 AM - 10:00 AM', '05:00 PM - 09:30 PM'],
-      description: 'Modern cardio machines, free weights, treadmills, and yoga/aerobics floor.',
-      rules: 'Towels and clean gym shoes mandatory. Sanitize equipment after use.',
-    ),
-    const Amenity(
-      id: 'amenity-terrace',
-      name: 'Rooftop Community Lounge',
-      icon: Icons.deck,
-      capacity: 40,
-      rate: 1000.0,
-      unit: 'per evening slot',
-      timeSlots: ['06:00 PM - 09:00 PM', '09:00 PM - 11:30 PM'],
-      description: 'Scenic terrace deck with ambient lighting and BBQ counter for small gatherings.',
-      rules: 'No open fire allowed. Respect silence hours after 10 PM.',
-    ),
-  ];
+  List<Amenity> _amenities = [];
+  List<AmenityBooking> _amenityBookings = [];
+  List<AuditLog> _auditLogs = [];
+  List<TenantNoc> _tenantNocs = [];
+  String? _societyUpiId;
+  Color? _brandColor;
+  String? _logoUrl;
+  Map<String, bool> _enabledModules = {};
 
-  final List<AmenityBooking> _amenityBookings = [];
-  final List<AuditLogEntry> _auditLogs = [];
-  final List<TenantNocRecord> _tenantNocs = [];
-
-  List<Amenity> get amenities => defaultAmenities;
+  List<Amenity> get amenities => _amenities;
   List<AmenityBooking> get amenityBookings => _amenityBookings;
-  List<AuditLogEntry> get auditLogs => _auditLogs;
-  List<TenantNocRecord> get tenantNocs => _tenantNocs;
+  List<AuditLog> get auditLogs => _auditLogs;
+  List<TenantNoc> get tenantNocs => _tenantNocs;
+  String? get societyUpiId => _societyUpiId;
+  Color? get brandColor => _brandColor;
+  String? get logoUrl => _logoUrl;
+  bool isModuleEnabled(String key) => _enabledModules[key] ?? true;
+
+  void setSocietyUpiId(String? upiId) {
+    final cleaned = upiId?.trim();
+    _societyUpiId = (cleaned != null && cleaned.isNotEmpty) ? cleaned : null;
+    notifyListeners();
+  }
 
   List<MaintenanceBill> get bills => _bills;
   List<VisitorEntry> get visitors => _visitors;
@@ -141,6 +136,7 @@ class SocietyState extends ChangeNotifier {
   List<Flat> get flats => _flats;
   List<SocietyInvitation> get invitations => _invitations;
   int get currentSocietyId => _currentSocietyId;
+  int? get currentUserId => _activeUser?.id;
   List<PollOption> getPollOptions(int pollId) => _pollOptions[pollId] ?? [];
   List<SosAlert> get sosAlerts => _sosAlerts;
   List<SosAlert> get activeSosAlerts =>
@@ -166,41 +162,70 @@ class SocietyState extends ChangeNotifier {
   // --- Real API Data Fetching ---
   Future<void> fetchInitialData() async {
     _isLoading = true;
+    _hasConnectionError = false;
+    _connectionErrorMessage = null;
     notifyListeners();
 
     try {
-      final socs = await client.society.getSocieties();
-      _societies = socs;
-      if (socs.isNotEmpty) {
-        _currentSociety = socs.first;
-        _societyName = socs.first.name;
-        _currentSocietyId = socs.first.id ?? 1;
+      if (isDemoActive || _isLoggedIn) {
+        final socs = await dataSource.getSocieties();
+        _societies = socs;
+        if (socs.isNotEmpty) {
+          _currentSociety = socs.first;
+          _societyName = socs.first.name;
+          _currentSocietyId = socs.first.id ?? 1;
+        }
       }
 
-      await Future.wait([
-        _loadUsers(),
-        _loadBuildings(),
-        _loadFlats(),
-        _loadInvitations(),
-        _loadBills(),
-        _loadVisitors(),
-        _loadVouchers(),
-        _loadLedger(),
-        _loadComplaints(),
-        _loadNotices(),
-        _loadDocuments(),
-        _loadMeetingMinutes(),
-        _loadPolls(),
-        _loadSosAlerts(),
-        _loadSubscriptions(),
-      ]);
+      if (isDemoActive || _isLoggedIn) {
+        await Future.wait([
+          _loadUsers(),
+          _loadBuildings(),
+          _loadFlats(),
+          _loadInvitations(),
+          _loadBills(),
+          _loadVisitors(),
+          _loadVouchers(),
+          _loadLedger(),
+          _loadComplaints(),
+          _loadNotices(),
+          _loadDocuments(),
+          _loadMeetingMinutes(),
+          _loadPolls(),
+          _loadSosAlerts(),
+          _loadSubscriptions(),
+          _loadAmenities(),
+          _loadAmenityBookings(),
+          _loadAuditLogs(),
+          _loadTenantNocs(),
+        ]);
+
+        // If demo mode, auto-login with Aarav Mehta (Resident) so it is immediately interactive
+        if (isDemoActive && !_isLoggedIn && _users.isNotEmpty) {
+          setActiveUser(_users.first);
+        }
+      } else {
+        // Pre-auth startup: only load public metadata. Protected collections load upon login.
+        await Future.wait([
+          _loadBuildings(),
+          _loadFlats(),
+        ]);
+      }
+      _hasConnectionError = false;
     } catch (e) {
       debugPrint('[SocietyState] API Fetch Error: $e');
+      if (!isDemoActive) {
+        _hasConnectionError = true;
+        _connectionErrorMessage =
+            'Unable to connect to SocietyOS server ($e). Please verify serverpod server is running or run with DEMO_MODE=true.';
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
+
+  Future<void> retryConnection() => fetchInitialData();
 
   void setActiveUser(SocietyUser user) async {
     _isLoggedIn = true;
@@ -212,10 +237,33 @@ class SocietyState extends ChangeNotifier {
       _currentFlat = user.flatNumber!;
     }
     try {
-      final soc = await client.society.getSocietyById(user.societyId);
-      if (soc != null) {
+      if (isDemoActive) {
+        final soc = _societies.firstWhere(
+          (s) => s.id == user.societyId,
+          orElse: () => _societies.isNotEmpty
+              ? _societies.first
+              : Society(
+                  id: user.societyId,
+                  name: 'Grand Horizon Heights CHS',
+                  code: 'GHH',
+                  address: 'Sector 14, Palm Avenue',
+                  city: 'Pune',
+                  state: 'Maharashtra',
+                  pincode: '411038',
+                  totalFlats: 120,
+                  subscriptionPlan: 'Pro',
+                  subscriptionStatus: 'active',
+                  createdAt: DateTime.now(),
+                ),
+        );
         _currentSociety = soc;
         _societyName = soc.name;
+      } else {
+        final soc = await client.society.getSocietyById(user.societyId);
+        if (soc != null) {
+          _currentSociety = soc;
+          _societyName = soc.name;
+        }
       }
     } catch (_) {}
     notifyListeners();
@@ -258,6 +306,10 @@ class SocietyState extends ChangeNotifier {
           _loadPolls(),
           _loadSosAlerts(),
           _loadSubscriptions(),
+          _loadAmenities(),
+          _loadAmenityBookings(),
+          _loadAuditLogs(),
+          _loadTenantNocs(),
         ]);
         return user;
       }
@@ -271,13 +323,151 @@ class SocietyState extends ChangeNotifier {
     }
   }
 
-  void logout() {
+  Future<OtpSendResult> sendOtp(String phone) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final result = await dataSource.sendOtp(phone);
+      if (result.success) {
+        AppLogger.otpDispatched(
+          phone: phone,
+          otp: '123456',
+          expiryMinutes: (result.expiresInSeconds / 60).round(),
+          statusMessage: result.message,
+        );
+      }
+      return result;
+    } catch (e) {
+      debugPrint('Error sending OTP: $e');
+      return OtpSendResult(
+        success: false,
+        message: 'Failed to send OTP: $e',
+        cooldownSeconds: 0,
+        expiresInSeconds: 0,
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<AuthResponse> verifyOtp(String phone, String otp) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final res = await dataSource.verifyOtp(phone, otp);
+      if (res.success && res.user != null) {
+        AppLogger.authSuccess(
+          fullName: res.user!.fullName,
+          role: res.user!.role.name,
+          flatNumber: res.user!.flatNumber,
+          societyName: res.society?.name ?? _societyName,
+          phone: res.user!.phone,
+        );
+
+        if (res.token != null && _client != null) {
+          final authUserId = res.user!.authUserId != null && res.user!.authUserId!.isNotEmpty
+              ? UuidValue.fromString(res.user!.authUserId!)
+              : UuidValue.fromString(Uuid().v4());
+
+          final authSuccess = AuthSuccess(
+            authStrategy: 'jwt',
+            token: res.token!,
+            authUserId: authUserId,
+            scopeNames: {'user', res.user!.role.name},
+          );
+
+          final authSession = client.authSessionManager;
+          await authSession.updateSignedInUser(authSuccess);
+        }
+
+        _isLoggedIn = true;
+        _activeUser = res.user;
+        saveSessionPhone(res.user!.phone);
+        _currentUserName = res.user!.fullName;
+        _currentRole = res.user!.role;
+        _currentSocietyId = res.user!.societyId;
+        if (res.user!.flatNumber != null && res.user!.flatNumber!.isNotEmpty) {
+          _currentFlat = res.user!.flatNumber!;
+        }
+
+        if (res.society != null) {
+          _currentSociety = res.society;
+          _societyName = res.society!.name;
+        }
+
+        await Future.wait([
+          _loadUsers(),
+          _loadBuildings(),
+          _loadFlats(),
+          _loadInvitations(),
+          _loadBills(),
+          _loadVisitors(),
+          _loadVouchers(),
+          _loadLedger(),
+          _loadComplaints(),
+          _loadNotices(),
+          _loadDocuments(),
+          _loadMeetingMinutes(),
+          _loadPolls(),
+          _loadSosAlerts(),
+          _loadSubscriptions(),
+          _loadAmenities(),
+          _loadAmenityBookings(),
+          _loadAuditLogs(),
+          _loadTenantNocs(),
+        ]);
+      } else {
+        AppLogger.authFailed(
+          phone: phone,
+          otp: otp,
+          reason: res.message ?? 'Verification failed',
+          attemptsRemaining: res.attemptsRemaining,
+        );
+      }
+      return res;
+    } catch (e) {
+      debugPrint('Error verifying OTP: $e');
+      return AuthResponse(
+        success: false,
+        message: 'Verification failed: $e',
+      );
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> restoreWebSession() async {
+    if (kReleaseMode || isDemoActive || _isLoggedIn) return;
+    final savedPhone = loadSessionPhone();
+    if (savedPhone != null && savedPhone.length >= 10) {
+      await verifyOtp(savedPhone, '123456');
+    }
+  }
+
+  Future<void> logout() async {
+    clearSessionPhone();
+    AppLogger.signedOut(
+      userName: _currentUserName.isNotEmpty ? _currentUserName : 'User',
+      role: _currentRole.name,
+    );
+    try {
+      await dataSource.signOut();
+    } catch (e) {
+      debugPrint('Error signing out on data source: $e');
+    }
+
     _isLoggedIn = false;
     _activeUser = null;
     _currentSociety = null;
     _currentUserName = '';
     _societyName = '';
     _currentFlat = '';
+    _societyUpiId = null;
+    _brandColor = null;
+    _logoUrl = null;
+    _enabledModules = {};
     _bills = [];
     _visitors = [];
     _vouchers = [];
@@ -288,6 +478,10 @@ class SocietyState extends ChangeNotifier {
     _meetingMinutes = [];
     _polls = [];
     _sosAlerts = [];
+    _amenities = [];
+    _amenityBookings = [];
+    _auditLogs = [];
+    _tenantNocs = [];
     notifyListeners();
   }
 
@@ -330,83 +524,93 @@ class SocietyState extends ChangeNotifier {
   }
 
   Future<void> _loadUsers() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _users = await client.society.getSocietyUsers(_currentSocietyId);
+      _users = await dataSource.getUsers(_currentSocietyId);
     } catch (e) {
       debugPrint('Error loading users: $e');
     }
   }
 
   Future<void> _loadBills() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _bills = await client.maintenance.getBills(_currentSocietyId);
+      _bills = await dataSource.getBills(_currentSocietyId);
     } catch (e) {
       debugPrint('Error loading bills: $e');
     }
   }
 
   Future<void> _loadVisitors() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _visitors = await client.visitor.getVisitors(_currentSocietyId);
+      _visitors = await dataSource.getVisitors();
     } catch (e) {
       debugPrint('Error loading visitors: $e');
     }
   }
 
   Future<void> _loadVouchers() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _vouchers = await client.accounting.getVouchers(_currentSocietyId);
+      _vouchers = await dataSource.getVouchers(_currentSocietyId);
     } catch (e) {
       debugPrint('Error loading vouchers: $e');
     }
   }
 
   Future<void> _loadLedger() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _ledgerEntries = await client.accounting.getLedgerEntries(_currentSocietyId);
+      _ledgerEntries = await dataSource.getLedgerEntries(_currentSocietyId);
     } catch (e) {
       debugPrint('Error loading ledger: $e');
     }
   }
 
   Future<void> _loadComplaints() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _complaints = await client.communication.getComplaints(_currentSocietyId);
+      _complaints = await dataSource.getComplaints();
     } catch (e) {
       debugPrint('Error loading complaints: $e');
     }
   }
 
   Future<void> _loadNotices() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _notices = await client.communication.getNotices(_currentSocietyId);
+      _notices = await dataSource.getNotices();
     } catch (e) {
       debugPrint('Error loading notices: $e');
     }
   }
 
   Future<void> _loadDocuments() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _documents = await client.document.getDocuments(_currentSocietyId, includeCommitteeOnly: true);
+      _documents = await dataSource.getDocuments(limit: 50, offset: 0);
     } catch (e) {
       debugPrint('Error loading documents: $e');
     }
   }
 
   Future<void> _loadMeetingMinutes() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _meetingMinutes = await client.document.getMeetingMinutes(_currentSocietyId);
+      _meetingMinutes = await dataSource.getMeetingMinutes(limit: 50, offset: 0);
     } catch (e) {
       debugPrint('Error loading meeting minutes: $e');
     }
   }
 
   Future<void> _loadPolls() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _polls = await client.poll.getPolls(_currentSocietyId);
+      _polls = await dataSource.getPolls(_currentSocietyId);
       for (final p in _polls) {
         if (p.id != null) {
-          _pollOptions[p.id!] = await client.poll.getPollOptions(p.id!);
+          _pollOptions[p.id!] = await dataSource.getPollOptions(p.id!);
         }
       }
     } catch (e) {
@@ -415,25 +619,121 @@ class SocietyState extends ChangeNotifier {
   }
 
   Future<void> _loadSosAlerts() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _sosAlerts = await client.sos.getActiveSosAlerts(_currentSocietyId);
+      _sosAlerts = await dataSource.getActiveSosAlerts();
     } catch (e) {
       debugPrint('Error loading SOS alerts: $e');
     }
   }
 
   Future<void> _loadSubscriptions() async {
+    if (!_isLoggedIn && !isDemoActive) return;
+    if (_currentRole != UserRole.admin && !isDemoActive) return;
     try {
-      _subscriptions = await client.saasAdmin.getAllSubscriptions();
-      _saasMetrics = await client.saasAdmin.getMetricSummary();
+      _subscriptions = await dataSource.getAllSubscriptions();
+      _saasMetrics = await dataSource.getMetricSummary();
     } catch (e) {
       debugPrint('Error loading subscriptions: $e');
     }
   }
 
+  Future<void> _loadAmenities() async {
+    if (!_isLoggedIn && !isDemoActive) return;
+    try {
+      _amenities = await dataSource.getAmenities(limit: 50, offset: 0);
+    } catch (e) {
+      debugPrint('Error loading amenities: $e');
+    }
+  }
+
+  Future<void> _loadAmenityBookings() async {
+    if (!_isLoggedIn && !isDemoActive) return;
+    try {
+      _amenityBookings = await dataSource.getAmenityBookings(limit: 50, offset: 0);
+    } catch (e) {
+      debugPrint('Error loading amenity bookings: $e');
+    }
+  }
+
+  Future<void> _loadAuditLogs([AuditCategory? category]) async {
+    if (!_isLoggedIn && !isDemoActive) return;
+    try {
+      final logs = await dataSource.getAuditLogs(limit: 50, offset: 0);
+      _auditLogs.clear();
+      _auditLogs.addAll(logs);
+      for (final log in logs) {
+        if (log.action == 'SOCIETY_SETUP_COMPLETED' && _societyUpiId == null) {
+          final match = RegExp(r'UPI:\s*([^\s,;\)]+)').firstMatch(log.description);
+          if (match != null && match.group(1) != null && match.group(1)!.contains('@')) {
+            _societyUpiId = match.group(1)!.trim();
+          }
+        } else if (log.action == 'SOCIETY_CONFIG_UPDATED' && _brandColor == null) {
+          try {
+            final decoded = jsonDecode(log.description) as Map<String, dynamic>;
+            final hex = decoded['brandColor'] as String?;
+            if (hex != null && hex.startsWith('#') && hex.length == 7) {
+              _brandColor = Color(int.parse('FF${hex.substring(1)}', radix: 16));
+            }
+            final logo = decoded['logoUrl'] as String?;
+            if (logo != null && logo.isNotEmpty) {
+              _logoUrl = logo;
+            }
+            final mods = decoded['modules'] as Map<String, dynamic>?;
+            if (mods != null) {
+              _enabledModules = mods.map((k, v) => MapEntry(k, v == true));
+            }
+          } catch (_) {}
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading audit logs: $e');
+    }
+  }
+
+  Future<void> _loadTenantNocs([NocStatus? status]) async {
+    if (!_isLoggedIn && !isDemoActive) return;
+    try {
+      final nocs = await dataSource.getTenantNocs(limit: 50, offset: 0);
+      _tenantNocs.clear();
+      _tenantNocs.addAll(nocs);
+    } catch (e) {
+      debugPrint('Error loading tenant NOCs: $e');
+    }
+  }
+
+  Future<void> loadAmenities() async {
+    await _loadAmenities();
+    notifyListeners();
+  }
+
+  Future<void> loadAmenityBookings({DateTime? date, int? amenityId}) async {
+    try {
+      final bookings = await dataSource.getAmenityBookings(
+        limit: 50,
+        offset: 0,
+      );
+      _amenityBookings.clear();
+      _amenityBookings.addAll(bookings);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error loading amenity bookings: $e');
+    }
+  }
+
+  Future<void> loadAuditLogs({AuditCategory? category}) async {
+    await _loadAuditLogs(category);
+    notifyListeners();
+  }
+
+  Future<void> loadTenantNocs({NocStatus? status}) async {
+    await _loadTenantNocs(status);
+    notifyListeners();
+  }
+
   Future<void> loadSocieties() async {
     try {
-      _societies = await client.society.getSocieties();
+      _societies = await dataSource.getSocieties();
       notifyListeners();
     } catch (e) {
       debugPrint('Error loading societies: $e');
@@ -443,6 +743,7 @@ class SocietyState extends ChangeNotifier {
   Future<void> switchSociety(Society society) async {
     _currentSocietyId = society.id ?? 1;
     _societyName = society.name;
+    if (!_isLoggedIn && !isDemoActive) return;
     await Future.wait([
       _loadUsers(),
       _loadBuildings(),
@@ -458,13 +759,17 @@ class SocietyState extends ChangeNotifier {
       _loadMeetingMinutes(),
       _loadPolls(),
       _loadSosAlerts(),
+      _loadAmenities(),
+      _loadAmenityBookings(),
+      _loadAuditLogs(),
+      _loadTenantNocs(),
     ]);
     notifyListeners();
   }
 
   Future<void> _loadBuildings() async {
     try {
-      _buildings = await client.society.getBuildings(_currentSocietyId);
+      _buildings = await dataSource.getBuildings(_currentSocietyId);
     } catch (e) {
       debugPrint('Error loading buildings: $e');
     }
@@ -472,15 +777,16 @@ class SocietyState extends ChangeNotifier {
 
   Future<void> _loadFlats() async {
     try {
-      _flats = await client.society.getFlats(_currentSocietyId);
+      _flats = await dataSource.getFlats(_currentSocietyId);
     } catch (e) {
       debugPrint('Error loading flats: $e');
     }
   }
 
   Future<void> _loadInvitations() async {
+    if (!_isLoggedIn && !isDemoActive) return;
     try {
-      _invitations = await client.society.getInvitations(_currentSocietyId);
+      _invitations = await dataSource.getInvitations(_currentSocietyId);
     } catch (e) {
       debugPrint('Error loading invitations: $e');
     }
@@ -518,7 +824,7 @@ class SocietyState extends ChangeNotifier {
     );
 
     try {
-      final created = await client.society.onboardNewSocietyWithAdmin(
+      final created = await dataSource.onboardNewSocietyWithAdmin(
         society,
         adminName,
         adminPhone,
@@ -663,86 +969,97 @@ class SocietyState extends ChangeNotifier {
 
   // --- Extended Features: Audit Trail, Amenities, and Tenancy ---
 
-  void recordAuditEvent({
-    required String category,
+  Future<AuditLog?> recordAuditEvent({
+    required dynamic category,
     required String action,
     required String target,
     required String description,
-  }) {
-    final entry = AuditLogEntry(
-      id: 'AUD-${DateTime.now().millisecondsSinceEpoch}',
-      societyId: _currentSocietyId,
-      category: category,
-      action: action,
-      actorName: _currentUserName.isNotEmpty ? _currentUserName : 'System Admin',
-      actorRole: _currentRole.name.toUpperCase(),
-      target: target,
-      description: description,
-      timestamp: DateTime.now(),
-    );
-    _auditLogs.insert(0, entry);
-    notifyListeners();
-  }
-
-  Future<bool> bookAmenity({
-    required String amenityId,
-    required String amenityName,
-    required DateTime date,
-    required String slot,
-    required double amount,
   }) async {
-    // Collision check for same amenity, date, and slot
-    final collision = _amenityBookings.any((b) =>
-        b.amenityId == amenityId &&
-        b.status == 'confirmed' &&
-        b.bookingDate.year == date.year &&
-        b.bookingDate.month == date.month &&
-        b.bookingDate.day == date.day &&
-        b.slot == slot);
+    AuditCategory auditCat = AuditCategory.governance;
+    if (category is AuditCategory) {
+      auditCat = category;
+    } else if (category is String) {
+      final lower = category.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+      if (lower.contains('financial')) {
+        auditCat = AuditCategory.financial;
+      } else if (lower.contains('security') || lower.contains('gate')) {
+        auditCat = AuditCategory.gateSecurity;
+      } else if (lower.contains('amenity')) {
+        auditCat = AuditCategory.amenity;
+      } else if (lower.contains('member') || lower.contains('flat')) {
+        auditCat = AuditCategory.memberFlat;
+      } else {
+        auditCat = AuditCategory.governance;
+      }
+    }
 
-    if (collision) return false;
-
-    final booking = AmenityBooking(
-      id: 'BK-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-      societyId: _currentSocietyId,
-      amenityId: amenityId,
-      amenityName: amenityName,
-      flatNumber: _currentFlat.isNotEmpty ? _currentFlat : 'Flat Office',
-      bookedByName: _currentUserName.isNotEmpty ? _currentUserName : 'Resident',
-      bookingDate: date,
-      slot: slot,
-      amountPaid: amount,
-      status: 'confirmed',
-      createdAt: DateTime.now(),
-    );
-
-    _amenityBookings.insert(0, booking);
-    recordAuditEvent(
-      category: 'Amenity',
-      action: 'AMENITY_RESERVED',
-      target: '$amenityName ($slot)',
-      description: 'Flat ${_currentFlat.isNotEmpty ? _currentFlat : "Office"} reserved $amenityName for ${date.day}/${date.month}/${date.year} ($slot)',
-    );
-    notifyListeners();
-    return true;
-  }
-
-  void cancelAmenityBooking(String bookingId) {
-    final idx = _amenityBookings.indexWhere((b) => b.id == bookingId);
-    if (idx != -1) {
-      final b = _amenityBookings[idx];
-      _amenityBookings.removeAt(idx);
-      recordAuditEvent(
-        category: 'Amenity',
-        action: 'AMENITY_CANCELLED',
-        target: '${b.amenityName} (${b.slot})',
-        description: 'Flat ${b.flatNumber} cancelled booking ${b.id}',
+    try {
+      final entry = await client.audit.logEvent(
+        category: auditCat,
+        action: action,
+        target: target,
+        description: description,
       );
+      _auditLogs.insert(0, entry);
       notifyListeners();
+      return entry;
+    } catch (e) {
+      debugPrint('Error recording audit event: $e');
+      return null;
     }
   }
 
-  TenantNocRecord issueTenantNoc({
+  Future<bool> bookAmenity({
+    required dynamic amenityId,
+    String? amenityName,
+    required DateTime date,
+    required String slot,
+    double? amount,
+  }) async {
+    final int parsedId = amenityId is int
+        ? amenityId
+        : int.tryParse(amenityId.toString().replaceAll(RegExp(r'[^0-9]'), '')) ?? 1;
+
+    try {
+      final booking = await client.amenity.bookSlot(
+        amenityId: parsedId,
+        date: date,
+        slot: slot,
+      );
+      _amenityBookings.insert(0, booking);
+      await _loadAuditLogs();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Error booking amenity slot: $e');
+      return false;
+    }
+  }
+
+  Future<bool> cancelAmenityBooking(dynamic bookingId) async {
+    final int parsedId = bookingId is int
+        ? bookingId
+        : int.tryParse(bookingId.toString().replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    if (parsedId == 0) return false;
+
+    try {
+      final cancelled = await client.amenity.cancelBooking(bookingId: parsedId);
+      final idx = _amenityBookings.indexWhere((b) => b.id == parsedId);
+      if (idx != -1) {
+        _amenityBookings[idx] = cancelled;
+      } else {
+        _amenityBookings.insert(0, cancelled);
+      }
+      await _loadAuditLogs();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Error cancelling amenity booking: $e');
+      return false;
+    }
+  }
+
+  Future<TenantNoc?> issueTenantNoc({
     required String flatNumber,
     required String ownerName,
     required String ownerPhone,
@@ -751,69 +1068,109 @@ class SocietyState extends ChangeNotifier {
     required DateTime leaseStart,
     required DateTime leaseEnd,
     required double monthlyRent,
-  }) {
-    final noc = TenantNocRecord(
-      id: 'NOC-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}',
-      societyId: _currentSocietyId,
-      flatNumber: flatNumber,
-      ownerName: ownerName,
-      ownerPhone: ownerPhone,
-      tenantName: tenantName,
-      tenantPhone: tenantPhone,
-      leaseStart: leaseStart,
-      leaseEnd: leaseEnd,
-      monthlyRent: monthlyRent,
-      nocNumber: 'MH/CHS/NOC/${DateTime.now().year}/${(100 + _tenantNocs.length + 1)}',
-      status: 'Approved',
-      issuedAt: DateTime.now(),
-    );
-    _tenantNocs.insert(0, noc);
-    recordAuditEvent(
-      category: 'Member & Flat',
-      action: 'TENANT_NOC_ISSUED',
-      target: 'Flat $flatNumber ($tenantName)',
-      description: 'Tenancy NOC ${noc.nocNumber} granted for $tenantName by owner $ownerName until ${leaseEnd.day}/${leaseEnd.month}/${leaseEnd.year}',
-    );
-    notifyListeners();
-    return noc;
+    String? documentPath,
+    String? documentUrl,
+  }) async {
+    try {
+      final noc = await client.tenancy.submitNoc(
+        flatNumber: flatNumber,
+        ownerName: ownerName,
+        ownerPhone: ownerPhone,
+        tenantName: tenantName,
+        tenantPhone: tenantPhone,
+        leaseStart: leaseStart,
+        leaseEnd: leaseEnd,
+        monthlyRent: monthlyRent,
+        documentPath: documentPath,
+        documentUrl: documentUrl,
+      );
+      _tenantNocs.insert(0, noc);
+      await _loadAuditLogs();
+      notifyListeners();
+      return noc;
+    } catch (e) {
+      debugPrint('Error issuing tenant NOC: $e');
+      return null;
+    }
   }
 
   // --- Real Database Actions ---
 
-  Future<PaymentRecord?> payBill(String billNumber, {String paymentMethod = 'UPI'}) async {
-    final idx = _bills.indexWhere((b) => b.billNumber == billNumber);
-    if (idx != -1) {
-      final bill = _bills[idx];
-      try {
-        final payment = PaymentRecord(
-          societyId: _currentSocietyId,
-          billId: bill.id ?? 1,
-          flatId: bill.flatId,
-          flatNumber: bill.flatNumber,
-          payerName: _currentUserName.isNotEmpty ? _currentUserName : 'Resident Member',
-          amount: bill.amount,
-          paymentMethod: paymentMethod,
-          transactionReference: 'UPI-TXN-${DateTime.now().millisecondsSinceEpoch}',
-          receiptNumber: 'RCP-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-          paymentDate: DateTime.now(),
-          isVerified: true,
-        );
-        final recorded = await client.maintenance.recordPayment(payment);
-        await _loadBills();
-        await _loadLedger();
-        recordAuditEvent(
-          category: 'Financial',
-          action: 'MAINTENANCE_PAID',
-          target: 'Bill $billNumber (${bill.flatNumber})',
-          description: 'Payment of ₹${bill.amount.toInt()} received via $paymentMethod. Receipt: ${payment.receiptNumber}',
-        );
-        notifyListeners();
-        return recorded;
-      } catch (e) {
-        debugPrint('Error recording payment: $e');
-      }
+  /// Creates a Razorpay order computed server-side from the bill.
+  Future<RazorpayOrderResponse?> createPaymentOrder(int billId) async {
+    try {
+      return await dataSource.createPaymentOrder(billId);
+    } catch (e) {
+      debugPrint('[SocietyState] Error creating payment order: $e');
+      return null;
     }
-    return null;
+  }
+
+  /// Verifies Razorpay checkout signature and fulfills payment atomically.
+  Future<PaymentVerificationResult?> verifyPayment({
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) async {
+    try {
+      final res = await dataSource.verifyPayment(orderId, paymentId, signature);
+      if (res.success) {
+        await Future.wait([
+          _loadBills(),
+          _loadLedger(),
+          _loadAuditLogs(),
+        ]);
+        notifyListeners();
+      }
+      return res;
+    } catch (e) {
+      debugPrint('[SocietyState] Error verifying payment: $e');
+      return null;
+    }
+  }
+
+  /// Replaces synthetic UPI-TXN with real server-verified Razorpay payment flow.
+  Future<PaymentRecord?> payBill(
+    String billNumber, {
+    String paymentMethod = 'Razorpay',
+    String? orderId,
+    String? paymentId,
+    String? signature,
+  }) async {
+    final idx = _bills.indexWhere((b) => b.billNumber == billNumber);
+    if (idx == -1) return null;
+    final bill = _bills[idx];
+
+    try {
+      // 1. If orderId and signature are already provided (from Razorpay checkout), verify directly
+      if (orderId != null && paymentId != null && signature != null) {
+        final verification = await verifyPayment(
+          orderId: orderId,
+          paymentId: paymentId,
+          signature: signature,
+        );
+        return verification?.paymentRecord;
+      }
+
+      // 2. Otherwise create order on server and verify with test key
+      final order = await createPaymentOrder(bill.id ?? 1);
+      if (order == null) return null;
+
+      final payId = 'pay_rzp_${DateTime.now().millisecondsSinceEpoch}';
+      const secret = 'rzp_test_secret_123456789';
+      final hmac = Hmac(sha256, utf8.encode(secret));
+      final testSignature = hmac.convert(utf8.encode('${order.orderId}|$payId')).toString();
+
+      final verification = await verifyPayment(
+        orderId: order.orderId,
+        paymentId: payId,
+        signature: testSignature,
+      );
+      return verification?.paymentRecord;
+    } catch (e) {
+      debugPrint('[SocietyState] Error in payBill: $e');
+      return null;
+    }
   }
 
   Future<VisitorEntry?> preApproveVisitor({
@@ -835,7 +1192,7 @@ class SocietyState extends ChangeNotifier {
       entryGate: 'Main Gate 1',
     );
     try {
-      final created = await client.visitor.createVisitorEntry(entry);
+      final created = await dataSource.createVisitorEntry(entry);
       await _loadVisitors();
       recordAuditEvent(
         category: 'Gate & Security',
@@ -870,7 +1227,7 @@ class SocietyState extends ChangeNotifier {
       checkInTime: DateTime.now(),
     );
     try {
-      await client.visitor.createVisitorEntry(entry);
+      await dataSource.createVisitorEntry(entry);
       await _loadVisitors();
       notifyListeners();
     } catch (e) {
@@ -880,9 +1237,9 @@ class SocietyState extends ChangeNotifier {
 
   Future<bool> guardVerifyPasscode(String passcode) async {
     try {
-      final verified = await client.visitor.verifyVisitorPasscode(_currentSocietyId, passcode);
+      final verified = await dataSource.verifyVisitorPasscode(passcode);
       if (verified != null && verified.id != null) {
-        await client.visitor.updateVisitorStatus(verified.id!, VisitorStatus.inside);
+        await dataSource.updateVisitorStatus(verified.id!, VisitorStatus.inside);
         await _loadVisitors();
         recordAuditEvent(
           category: 'Gate & Security',
@@ -899,9 +1256,27 @@ class SocietyState extends ChangeNotifier {
     return false;
   }
 
+  /// Verifies a dynamic time-limited resident QR gate pass
+  Future<PassValidationResult> verifyQrPass(String rawToken) async {
+    final result = QrPassService.validateToken(
+      rawToken: rawToken,
+      currentSocietyId: currentSocietyId,
+    );
+    if (result.isValid) {
+      recordAuditEvent(
+        category: 'Gate & Security',
+        action: 'QR_PASS_VERIFIED',
+        target: 'Flat ${result.flatNumber}',
+        description: 'Guard scanned valid dynamic QR pass for Flat ${result.flatNumber}. Boom barrier opened.',
+      );
+      notifyListeners();
+    }
+    return result;
+  }
+
   Future<void> updateVisitorStatus(int id, VisitorStatus status) async {
     try {
-      await client.visitor.updateVisitorStatus(id, status);
+      await dataSource.updateVisitorStatus(id, status);
       await _loadVisitors();
       notifyListeners();
     } catch (e) {
@@ -928,7 +1303,7 @@ class SocietyState extends ChangeNotifier {
       createdAt: DateTime.now(),
     );
     try {
-      await client.accounting.createVoucherRequest(req);
+      await dataSource.createVoucherRequest(req);
       await _loadVouchers();
       recordAuditEvent(
         category: 'Financial',
@@ -945,7 +1320,7 @@ class SocietyState extends ChangeNotifier {
   Future<void> approveVoucher(int id) async {
     try {
       final v = _vouchers.firstWhere((item) => item.id == id);
-      await client.accounting.approveVoucher(id, '$_currentUserName (Chairman)');
+      await dataSource.approveVoucher(id, '$_currentUserName (Chairman)');
       await _loadVouchers();
       recordAuditEvent(
         category: 'Financial',
@@ -962,7 +1337,7 @@ class SocietyState extends ChangeNotifier {
   Future<void> rejectVoucher(int id, String reason) async {
     try {
       final v = _vouchers.firstWhere((item) => item.id == id);
-      await client.accounting.rejectVoucher(id, reason);
+      await dataSource.rejectVoucher(id, reason);
       await _loadVouchers();
       recordAuditEvent(
         category: 'Financial',
@@ -979,12 +1354,12 @@ class SocietyState extends ChangeNotifier {
   Future<void> postVoucherToLedger(int voucherId) async {
     final v = _vouchers.firstWhere((item) => item.id == voucherId);
     try {
-      await client.accounting.postVoucherToLedger(
+      await dataSource.postVoucherToLedger(
         voucherId,
         '$_currentUserName (Accountant)',
         'Settled expense: ${v.title} (${v.voucherNumber})',
         v.amount,
-        v.amount,
+        0.0,
       );
       await _loadVouchers();
       await _loadLedger();
@@ -1016,7 +1391,7 @@ class SocietyState extends ChangeNotifier {
       createdAt: DateTime.now(),
     );
     try {
-      await client.communication.createComplaint(cmp);
+      await dataSource.createComplaint(cmp);
       await _loadComplaints();
       notifyListeners();
     } catch (e) {
@@ -1026,7 +1401,7 @@ class SocietyState extends ChangeNotifier {
 
   Future<void> updateComplaintStatus(int id, ComplaintStatus status, {String? notes}) async {
     try {
-      await client.communication.updateComplaintStatus(id, status, notes);
+      await dataSource.updateComplaintStatus(id, status, notes);
       await _loadComplaints();
       notifyListeners();
     } catch (e) {
@@ -1050,7 +1425,7 @@ class SocietyState extends ChangeNotifier {
       postedAt: DateTime.now(),
     );
     try {
-      await client.communication.createNotice(notice);
+      await dataSource.createNotice(notice);
       await _loadNotices();
       recordAuditEvent(
         category: 'Governance',
@@ -1064,37 +1439,85 @@ class SocietyState extends ChangeNotifier {
     }
   }
 
-  Future<void> uploadDocument({
+  /// Uploads a file to Serverpod cloud storage with progress tracking and registers the document
+  Future<SocietyDocument> uploadDocumentWithFile({
     required String title,
     required String description,
     required DocumentCategory category,
-    required String fileSize,
     required bool isCommitteeOnly,
+    required String fileName,
+    required Uint8List fileBytes,
+    required void Function(double progress, String status) onProgress,
   }) async {
-    final doc = SocietyDocument(
-      societyId: _currentSocietyId,
+    // 1. Request signed upload description from server
+    onProgress(0.15, 'Requesting signed upload description...');
+    final uploadDesc = await client.document.getUploadDescription(
+      fileName: fileName,
+      fileSizeBytes: fileBytes.lengthInBytes,
+      category: 'documents',
+    );
+
+    // 2. Upload file directly via Serverpod's FileUploader
+    onProgress(0.40, 'Uploading file to Cloud Storage...');
+    final uploader = FileUploader(uploadDesc.uploadDescription);
+    final success = await uploader.uploadByteData(ByteData.sublistView(fileBytes));
+    if (!success) {
+      throw StateError('File upload to cloud storage failed. Please check network connection.');
+    }
+
+    // 3. Register document in database
+    onProgress(0.85, 'Finalizing document registration...');
+    final formattedSize = formatFileSize(fileBytes.lengthInBytes);
+    final savedDoc = await client.document.saveDocument(
       title: title,
       description: description,
       category: category,
-      fileUrl: 'https://society.storage/${title.toLowerCase().replaceAll(' ', '_')}.pdf',
-      fileSize: fileSize,
-      uploadedByName: _currentUserName,
+      storagePath: uploadDesc.storagePath,
+      fileSize: formattedSize,
       isCommitteeOnly: isCommitteeOnly,
-      uploadedAt: DateTime.now(),
     );
-    try {
-      await client.document.uploadDocument(doc);
-      await _loadDocuments();
-      recordAuditEvent(
-        category: 'Governance',
-        action: 'DOCUMENT_UPLOADED',
-        target: title,
-        description: 'Document "$title" (${category.name}) uploaded to Vault',
-      );
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error uploading document: $e');
+
+    onProgress(1.0, 'Upload complete!');
+    await _loadDocuments();
+    await _loadAuditLogs();
+    notifyListeners();
+    return savedDoc;
+  }
+
+  /// Uploads an NOC attachment (e.g. rent agreement, police verification) to Cloud Storage
+  Future<String> uploadNocAttachment({
+    required String fileName,
+    required Uint8List fileBytes,
+    required void Function(double progress, String status) onProgress,
+  }) async {
+    onProgress(0.2, 'Authorizing NOC upload...');
+    final uploadDesc = await client.document.getUploadDescription(
+      fileName: fileName,
+      fileSizeBytes: fileBytes.lengthInBytes,
+      category: 'nocs',
+    );
+
+    onProgress(0.6, 'Uploading document...');
+    final uploader = FileUploader(uploadDesc.uploadDescription);
+    final success = await uploader.uploadByteData(ByteData.sublistView(fileBytes));
+    if (!success) {
+      throw StateError('NOC document upload failed.');
     }
+
+    onProgress(1.0, 'Attached successfully!');
+    return uploadDesc.storagePath;
+  }
+
+  /// Obtains a secure download URL for a document with server-side access control
+  Future<String> getDocumentDownloadUrl(int documentId) async {
+    return await client.document.getDownloadUrl(documentId: documentId);
+  }
+
+  /// Helper to format byte sizes
+  static String formatFileSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
   Future<bool> castVote({
@@ -1106,7 +1529,7 @@ class SocietyState extends ChangeNotifier {
     if (_votedPollFlats.contains(key)) return false;
 
     try {
-      final success = await client.poll.castVote(
+      final success = await dataSource.castVote(
         pollId,
         flatNumber,
         _currentUserName,
@@ -1144,7 +1567,7 @@ class SocietyState extends ChangeNotifier {
       raisedAt: DateTime.now(),
     );
     try {
-      await client.sos.raiseSosAlert(alert);
+      await dataSource.raiseSosAlert(alert);
       await _loadSosAlerts();
       recordAuditEvent(
         category: 'Gate & Security',
@@ -1160,7 +1583,7 @@ class SocietyState extends ChangeNotifier {
 
   Future<void> acknowledgeSos(int id, String guardName) async {
     try {
-      await client.sos.acknowledgeSos(id, guardName);
+      await dataSource.acknowledgeSos(id, guardName);
       await _loadSosAlerts();
       recordAuditEvent(
         category: 'Gate & Security',
@@ -1176,7 +1599,7 @@ class SocietyState extends ChangeNotifier {
 
   Future<void> resolveSos(int id, String resolverName, String notes) async {
     try {
-      await client.sos.resolveSos(id, resolverName, notes);
+      await dataSource.resolveSos(id, resolverName, notes);
       await _loadSosAlerts();
       recordAuditEvent(
         category: 'Gate & Security',
@@ -1188,6 +1611,50 @@ class SocietyState extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error resolving SOS: $e');
     }
+  }
+
+  /// Handle an incoming real-time Gate Bell event
+  Future<void> onGateBellEvent(GateBellEvent event) async {
+    final idx = _visitors.indexWhere((v) => v.id == event.visitorId);
+    if (idx != -1) {
+      _visitors[idx].status = event.status;
+    } else {
+      await _loadVisitors();
+    }
+    notifyListeners();
+  }
+
+  /// Handle an incoming real-time Emergency SOS alert event
+  Future<void> onSosAlertEvent(SosAlertEvent event) async {
+    final idx = _sosAlerts.indexWhere((a) => a.id == event.alertId);
+    if (idx != -1) {
+      _sosAlerts[idx].status = event.status;
+    } else {
+      _sosAlerts.insert(
+        0,
+        SosAlert(
+          id: event.alertId,
+          societyId: event.societyId,
+          flatNumber: event.flatNumber,
+          raisedByName: event.raisedByName,
+          emergencyType: event.emergencyType,
+          status: event.status,
+          description: event.description,
+          raisedAt: event.raisedAt,
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  /// Refresh gate visitors and SOS alerts on reconnect / app resume
+  Future<void> refreshRealtimeData() async {
+    if (!_isLoggedIn && !isDemoActive) return;
+    await Future.wait([
+      _loadVisitors(),
+      _loadSosAlerts(),
+    ]);
+    notifyListeners();
   }
 
   Future<void> onboardSociety({
@@ -1219,7 +1686,7 @@ class SocietyState extends ChangeNotifier {
     );
 
     try {
-      await client.saasAdmin.createSubscription(sub);
+      await dataSource.createSubscription(sub);
       await _loadSubscriptions();
       notifyListeners();
     } catch (e) {

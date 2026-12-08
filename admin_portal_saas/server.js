@@ -2,7 +2,9 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+// Serverpod API the portal talks to. The mobile app must point at the same server.
+const API_URL = process.env.API_URL || 'http://localhost:8080';
 const PUBLIC_DIR = __dirname;
 
 const MIME_TYPES = {
@@ -25,6 +27,12 @@ const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     res.end();
+    return;
+  }
+
+  if (req.url.split('?')[0] === '/config.js') {
+    res.writeHead(200, { 'Content-Type': MIME_TYPES['.js'], 'Cache-Control': 'no-store' });
+    res.end(`window.SOCIETY_API_URL = ${JSON.stringify(API_URL)};`);
     return;
   }
 
@@ -58,5 +66,5 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 [Admin Portal SaaS] Web App running on http://localhost:${PORT}`);
-  console.log(`🔗 Connected to Serverpod API on http://localhost:8080`);
+  console.log(`🔗 Using Serverpod API at ${API_URL}`);
 });
