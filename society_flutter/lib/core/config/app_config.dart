@@ -5,10 +5,9 @@ import 'package:flutter/foundation.dart';
 class AppConfig {
   AppConfig._();
 
-  /// Flag indicating whether OTP screen is bypassed in local development.
-  /// Always `false` in production release builds.
+  /// Flag indicating whether OTP screen is bypassed (e.g. local dev or test APKs).
   static const bool isDevAuthBypass =
-      !kReleaseMode && bool.fromEnvironment('DEV_BYPASS_OTP', defaultValue: true);
+      bool.fromEnvironment('DEV_BYPASS_OTP', defaultValue: !kReleaseMode);
 
   /// Flag indicating whether the app is running in offline demo mode.
   /// Defaults to `false`. Always `false` in release mode.

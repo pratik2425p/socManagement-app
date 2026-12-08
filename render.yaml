@@ -29,4 +29,4 @@ services:
     startCommand: node admin_portal_saas/server.js
     envVars:
       - key: API_URL
-        value: https://societyos-api.onrender.com
+        value: https://societyos-api-o72n.onrender.com
