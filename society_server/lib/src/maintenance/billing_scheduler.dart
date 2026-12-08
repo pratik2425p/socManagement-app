@@ -41,11 +41,21 @@ class BillingScheduler {
 
       final now = DateTime.now();
       const monthNames = [
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
       ];
       final currentMonthName = '${monthNames[now.month - 1]} ${now.year}';
-      
+
       // Due date on the 10th
       final dueDate = DateTime(now.year, now.month, 10).isAfter(now)
           ? DateTime(now.year, now.month, 10)
@@ -67,7 +77,9 @@ class BillingScheduler {
             where: (t) => t.societyId.equals(societyId),
           );
           for (final u in users) {
-            if (u.flatNumber != null && u.flatNumber!.isNotEmpty && u.flatNumber != 'Admin Office') {
+            if (u.flatNumber != null &&
+                u.flatNumber!.isNotEmpty &&
+                u.flatNumber != 'Admin Office') {
               var building = await Building.db.findFirstRow(
                 session,
                 where: (t) => t.societyId.equals(societyId),
@@ -112,8 +124,12 @@ class BillingScheduler {
           );
 
           if (existingBill == null) {
-            final cleanFlat = flat.flatNumber.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
-            final billNumber = 'BILL-${society.code}-$cleanFlat-${now.year}${now.month.toString().padLeft(2, '0')}';
+            final cleanFlat = flat.flatNumber.replaceAll(
+              RegExp(r'[^a-zA-Z0-9]'),
+              '',
+            );
+            final billNumber =
+                'BILL-${society.code}-$cleanFlat-${now.year}${now.month.toString().padLeft(2, '0')}';
 
             final newBill = MaintenanceBill(
               societyId: societyId,
@@ -130,14 +146,17 @@ class BillingScheduler {
 
             await MaintenanceBill.db.insertRow(session, newBill);
             billsGenerated++;
-            session.log('[BillingScheduler] Generated $billNumber for Flat ${flat.flatNumber} in ${society.name}');
+            session.log(
+              '[BillingScheduler] Generated $billNumber for Flat ${flat.flatNumber} in ${society.name}',
+            );
 
             await FcmService.sendToFlat(
               session,
               societyId: societyId,
               flatNumber: flat.flatNumber,
               title: '📄 Maintenance Bill Generated',
-              body: 'Maintenance bill of ₹${maintenanceRate.toStringAsFixed(0)} for $currentMonthName has been issued.',
+              body:
+                  'Maintenance bill of ₹${maintenanceRate.toStringAsFixed(0)} for $currentMonthName has been issued.',
               highPriority: false,
               data: {'type': 'bill_reminder', 'billNumber': billNumber},
             );
@@ -145,7 +164,10 @@ class BillingScheduler {
         }
       }
     } catch (e, st) {
-      session.log('[BillingScheduler] Error generating bills: $e\n$st', level: LogLevel.error);
+      session.log(
+        '[BillingScheduler] Error generating bills: $e\n$st',
+        level: LogLevel.error,
+      );
     } finally {
       await session.close();
     }

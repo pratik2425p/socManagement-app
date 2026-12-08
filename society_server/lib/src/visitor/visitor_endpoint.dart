@@ -13,7 +13,8 @@ class VisitorEndpoint extends Endpoint {
   }) async {
     final auth = await AuthContext.require(session);
     await auth.requireModule(session, 'gateBell');
-    final isStaff = auth.role == UserRole.guard ||
+    final isStaff =
+        auth.role == UserRole.guard ||
         auth.role == UserRole.chairman ||
         auth.role == UserRole.committee ||
         auth.role == UserRole.admin;
@@ -24,7 +25,9 @@ class VisitorEndpoint extends Endpoint {
       session,
       where: (t) =>
           t.societyId.equals(auth.societyId) &
-          (filterFlat != null ? t.flatNumber.equals(filterFlat) : Constant.bool(true)) &
+          (filterFlat != null
+              ? t.flatNumber.equals(filterFlat)
+              : Constant.bool(true)) &
           (status != null ? t.status.equals(status) : Constant.bool(true)),
       orderBy: (t) => t.id,
       orderDescending: true,
@@ -68,7 +71,8 @@ class VisitorEndpoint extends Endpoint {
         societyId: auth.societyId,
         flatNumber: inserted.flatNumber,
         title: '🔔 Gate Bell: Visitor at Gate',
-        body: '${inserted.visitorName} (${inserted.purpose}) is requesting entry to Flat ${inserted.flatNumber}',
+        body:
+            '${inserted.visitorName} (${inserted.purpose}) is requesting entry to Flat ${inserted.flatNumber}',
         highPriority: true,
         data: {
           'type': 'gate_bell',
@@ -114,7 +118,10 @@ class VisitorEndpoint extends Endpoint {
       status: updated.status,
       createdAt: DateTime.now(),
     );
-    await session.messages.postMessage('society_${auth.societyId}_flat_${updated.flatNumber}', event);
+    await session.messages.postMessage(
+      'society_${auth.societyId}_flat_${updated.flatNumber}',
+      event,
+    );
 
     return updated;
   }

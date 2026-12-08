@@ -52,7 +52,8 @@ class FcmService {
   }) async {
     final residents = await SocietyUser.db.find(
       session,
-      where: (t) => t.societyId.equals(societyId) & t.flatNumber.equals(flatNumber),
+      where: (t) =>
+          t.societyId.equals(societyId) & t.flatNumber.equals(flatNumber),
     );
 
     int totalDelivered = 0;
@@ -163,7 +164,9 @@ class FcmService {
         'android': {
           'priority': highPriority ? 'high' : 'normal',
           'notification': {
-            'channel_id': highPriority ? 'emergency_channel' : 'default_channel',
+            'channel_id': highPriority
+                ? 'emergency_channel'
+                : 'default_channel',
           },
         },
         'apns': {
@@ -182,19 +185,25 @@ class FcmService {
 
       if (response.statusCode == 200) {
         final resData = jsonDecode(response.body);
-        if (resData is Map && resData['results'] is List && resData['results'].isNotEmpty) {
+        if (resData is Map &&
+            resData['results'] is List &&
+            resData['results'].isNotEmpty) {
           final firstResult = resData['results'][0];
           final error = firstResult['error'];
           // Remove stale/unregistered token immediately
           if (error == 'NotRegistered' || error == 'InvalidRegistration') {
-            session.log('[FCM] Token invalid/unregistered. Removing from DB: ${tokenRecord.deviceToken}');
+            session.log(
+              '[FCM] Token invalid/unregistered. Removing from DB: ${tokenRecord.deviceToken}',
+            );
             await DeviceToken.db.deleteRow(session, tokenRecord);
             return false;
           }
         }
         return true;
       } else {
-        session.log('[FCM Error] Status: ${response.statusCode}, Body: ${response.body}');
+        session.log(
+          '[FCM Error] Status: ${response.statusCode}, Body: ${response.body}',
+        );
         return false;
       }
     } catch (e) {

@@ -21,7 +21,9 @@ class Msg91SmsProvider implements SmsProvider {
     required Duration expiry,
   }) async {
     if (authKey.isEmpty || templateId.isEmpty) {
-      throw StateError('MSG91 is not configured. Missing authKey or templateId.');
+      throw StateError(
+        'MSG91 is not configured. Missing authKey or templateId.',
+      );
     }
 
     // MSG91 expects country code + phone without '+'

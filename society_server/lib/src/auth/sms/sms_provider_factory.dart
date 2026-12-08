@@ -22,7 +22,10 @@ class SmsProviderFactory {
     final templateId = session.passwords['msg91TemplateId'];
     final senderId = session.passwords['msg91SenderId'] ?? 'SOCMGT';
 
-    if (authKey != null && authKey.isNotEmpty && templateId != null && templateId.isNotEmpty) {
+    if (authKey != null &&
+        authKey.isNotEmpty &&
+        templateId != null &&
+        templateId.isNotEmpty) {
       return Msg91SmsProvider(
         authKey: authKey,
         templateId: templateId,

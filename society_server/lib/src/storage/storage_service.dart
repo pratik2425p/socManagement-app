@@ -14,7 +14,9 @@ class StorageService {
   static void validateFile(String fileName, int fileSizeBytes) {
     final dotIndex = fileName.lastIndexOf('.');
     if (dotIndex == -1) {
-      throw ArgumentError('File has no extension. Allowed formats: PDF, JPG, PNG');
+      throw ArgumentError(
+        'File has no extension. Allowed formats: PDF, JPG, PNG',
+      );
     }
 
     final ext = fileName.substring(dotIndex + 1).toLowerCase();
@@ -43,7 +45,9 @@ class StorageService {
     required String fileName,
   }) {
     final dotIndex = fileName.lastIndexOf('.');
-    final ext = dotIndex != -1 ? fileName.substring(dotIndex + 1).toLowerCase() : 'pdf';
+    final ext = dotIndex != -1
+        ? fileName.substring(dotIndex + 1).toLowerCase()
+        : 'pdf';
     final rawBase = dotIndex != -1 ? fileName.substring(0, dotIndex) : fileName;
     final sanitizedBase = rawBase.replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
     final timestamp = DateTime.now().millisecondsSinceEpoch;
@@ -81,7 +85,9 @@ class StorageService {
     );
 
     if (description == null) {
-      throw StateError('Failed to generate upload description from cloud storage.');
+      throw StateError(
+        'Failed to generate upload description from cloud storage.',
+      );
     }
 
     return description;
@@ -101,11 +107,15 @@ class StorageService {
   /// Resolves the secure download URL.
   /// If S3 credentials are configured, produces an AWS SigV4 presigned GET URL with 15m expiry.
   /// Otherwise falls back to Serverpod's public storage URI.
-  static Future<String> getDownloadUrl(Session session, String storagePath) async {
+  static Future<String> getDownloadUrl(
+    Session session,
+    String storagePath,
+  ) async {
     final s3Bucket = session.server.serverpod.getPassword('s3Bucket');
     final s3Key = session.server.serverpod.getPassword('s3AccessKeyId');
     final s3Secret = session.server.serverpod.getPassword('s3SecretAccessKey');
-    final s3Region = session.server.serverpod.getPassword('s3Region') ?? 'ap-south-1';
+    final s3Region =
+        session.server.serverpod.getPassword('s3Region') ?? 'ap-south-1';
     final s3Endpoint = session.server.serverpod.getPassword('s3Endpoint');
 
     if (s3Bucket != null &&
@@ -175,9 +185,13 @@ class StorageService {
     };
 
     final canonicalQuery = SigV4.buildCanonicalQueryString(queryParams);
-    final encodedPath = normalizedPath.split('/').map(Uri.encodeComponent).join('/');
+    final encodedPath = normalizedPath
+        .split('/')
+        .map(Uri.encodeComponent)
+        .join('/');
 
-    final canonicalRequest = '''GET
+    final canonicalRequest =
+        '''GET
 $encodedPath
 $canonicalQuery
 host:$host
@@ -191,7 +205,12 @@ UNSIGNED-PAYLOAD''';
       SigV4.hashCanonicalRequest(canonicalRequest),
     );
 
-    final signingKey = SigV4.calculateSigningKey(secretKey, datetime, region, 's3');
+    final signingKey = SigV4.calculateSigningKey(
+      secretKey,
+      datetime,
+      region,
+      's3',
+    );
     final signature = SigV4.calculateSignature(signingKey, stringToSign);
     queryParams['X-Amz-Signature'] = signature;
 

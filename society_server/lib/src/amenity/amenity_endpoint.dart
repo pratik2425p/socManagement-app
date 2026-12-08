@@ -14,7 +14,8 @@ class AmenityEndpoint extends Endpoint {
 
     return await Amenity.db.find(
       session,
-      where: (t) => t.societyId.equals(auth.societyId) & t.isActive.equals(true),
+      where: (t) =>
+          t.societyId.equals(auth.societyId) & t.isActive.equals(true),
       limit: limit,
       offset: offset,
       orderBy: (t) => t.id,
@@ -31,7 +32,9 @@ class AmenityEndpoint extends Endpoint {
   }) async {
     final auth = await AuthContext.require(session);
 
-    final normalizedDate = date != null ? DateTime.utc(date.year, date.month, date.day) : null;
+    final normalizedDate = date != null
+        ? DateTime.utc(date.year, date.month, date.day)
+        : null;
 
     return await AmenityBooking.db.find(
       session,
@@ -135,14 +138,21 @@ class AmenityEndpoint extends Endpoint {
     final auth = await AuthContext.require(session);
 
     return await session.db.transaction((tx) async {
-      final booking = await AmenityBooking.db.findById(session, bookingId, transaction: tx);
+      final booking = await AmenityBooking.db.findById(
+        session,
+        bookingId,
+        transaction: tx,
+      );
       if (booking == null || booking.societyId != auth.societyId) {
-        throw ArgumentError('Booking not found or cross-society access denied.');
+        throw ArgumentError(
+          'Booking not found or cross-society access denied.',
+        );
       }
 
       // Permissions: Booked resident or committee/admin
       final isOwner = booking.bookedById == auth.userId;
-      final isStaff = auth.role == UserRole.chairman ||
+      final isStaff =
+          auth.role == UserRole.chairman ||
           auth.role == UserRole.committee ||
           auth.role == UserRole.admin;
 
@@ -151,7 +161,11 @@ class AmenityEndpoint extends Endpoint {
       }
 
       booking.status = BookingStatus.cancelled;
-      final updated = await AmenityBooking.db.updateRow(session, booking, transaction: tx);
+      final updated = await AmenityBooking.db.updateRow(
+        session,
+        booking,
+        transaction: tx,
+      );
 
       // Server-side audit log
       await AuditService.record(

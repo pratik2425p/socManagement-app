@@ -88,7 +88,10 @@ class DocumentEndpoint extends Endpoint {
       throw StateError('File upload could not be verified in cloud storage.');
     }
 
-    final downloadUrl = await StorageService.getDownloadUrl(session, storagePath);
+    final downloadUrl = await StorageService.getDownloadUrl(
+      session,
+      storagePath,
+    );
 
     final doc = SocietyDocument(
       societyId: auth.societyId,
@@ -137,10 +140,14 @@ class DocumentEndpoint extends Endpoint {
         throw ArgumentError('Document not found with ID $documentId');
       }
       if (doc.societyId != auth.societyId) {
-        throw StateError('Access denied: Cross-society document access is prohibited.');
+        throw StateError(
+          'Access denied: Cross-society document access is prohibited.',
+        );
       }
       if (doc.isCommitteeOnly && !auth.isCommittee) {
-        throw StateError('Access denied: Confidential document requires committee role.');
+        throw StateError(
+          'Access denied: Confidential document requires committee role.',
+        );
       }
       resolvedPath = doc.storagePath ?? doc.fileUrl;
     } else if (storagePath != null) {
@@ -180,7 +187,9 @@ class DocumentEndpoint extends Endpoint {
     final auth = await AuthContext.require(session);
     await auth.requireModule(session, 'documents');
     if (!auth.isCommittee) {
-      throw StateError('Access denied: Only committee members can record meeting minutes.');
+      throw StateError(
+        'Access denied: Only committee members can record meeting minutes.',
+      );
     }
 
     final sanitizedMinutes = minutes.copyWith(

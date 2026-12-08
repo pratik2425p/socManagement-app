@@ -58,7 +58,8 @@ class TenancyEndpoint extends Endpoint {
         transaction: tx,
       );
 
-      final nocNumber = 'MH/CHS/NOC/${DateTime.now().year}/${100 + existingCount + 1}';
+      final nocNumber =
+          'MH/CHS/NOC/${DateTime.now().year}/${100 + existingCount + 1}';
 
       final noc = TenantNoc(
         societyId: auth.societyId,
@@ -77,7 +78,11 @@ class TenancyEndpoint extends Endpoint {
         documentUrl: documentUrl,
       );
 
-      final created = await TenantNoc.db.insertRow(session, noc, transaction: tx);
+      final created = await TenantNoc.db.insertRow(
+        session,
+        noc,
+        transaction: tx,
+      );
 
       // Server-side audit log
       await AuditService.record(
@@ -108,25 +113,34 @@ class TenancyEndpoint extends Endpoint {
   }) async {
     final auth = await AuthContext.require(session);
 
-    final isStaff = auth.role == UserRole.chairman ||
+    final isStaff =
+        auth.role == UserRole.chairman ||
         auth.role == UserRole.committee ||
         auth.role == UserRole.admin;
 
     if (!isStaff) {
-      throw StateError('Forbidden: Only committee members and admins can resolve tenancy NOCs.');
+      throw StateError(
+        'Forbidden: Only committee members and admins can resolve tenancy NOCs.',
+      );
     }
 
     return await session.db.transaction((tx) async {
       final noc = await TenantNoc.db.findById(session, nocId, transaction: tx);
       if (noc == null || noc.societyId != auth.societyId) {
-        throw ArgumentError('NOC record not found or cross-society access denied.');
+        throw ArgumentError(
+          'NOC record not found or cross-society access denied.',
+        );
       }
 
       noc.status = status;
       noc.resolutionNotes = notes;
       noc.resolvedAt = DateTime.now();
 
-      final updated = await TenantNoc.db.updateRow(session, noc, transaction: tx);
+      final updated = await TenantNoc.db.updateRow(
+        session,
+        noc,
+        transaction: tx,
+      );
 
       // Server-side audit log
       await AuditService.record(

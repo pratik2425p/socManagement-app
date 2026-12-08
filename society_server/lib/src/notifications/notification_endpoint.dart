@@ -59,8 +59,13 @@ class NotificationEndpoint extends Endpoint {
   }) async {
     final auth = await AuthContext.require(session);
     if (!auth.isCommittee) {
-      throw StateError('Access denied: Only committee members can perform token cleanup.');
+      throw StateError(
+        'Access denied: Only committee members can perform token cleanup.',
+      );
     }
-    return await FcmService.purgeStaleTokens(session, olderThanDays: olderThanDays);
+    return await FcmService.purgeStaleTokens(
+      session,
+      olderThanDays: olderThanDays,
+    );
   }
 }

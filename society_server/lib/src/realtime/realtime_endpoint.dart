@@ -26,7 +26,9 @@ class RealtimeEndpoint extends Endpoint {
 
     final targetFlat = requestedFlat ?? userFlat;
     if (targetFlat == null || targetFlat.isEmpty) {
-      throw StateError('User does not have an assigned flat number to stream gate-bell events.');
+      throw StateError(
+        'User does not have an assigned flat number to stream gate-bell events.',
+      );
     }
 
     final channel = 'society_${auth.societyId}_flat_$targetFlat';

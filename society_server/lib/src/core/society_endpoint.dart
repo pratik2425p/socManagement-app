@@ -52,9 +52,10 @@ class SocietyEndpoint extends Endpoint {
       societyName: createdSociety.name,
       tier: planName.toLowerCase().contains('enterprise')
           ? SubscriptionTier.enterprise
-          : planName.toLowerCase().contains('pro') || planName.toLowerCase().contains('standard')
-              ? SubscriptionTier.pro
-              : SubscriptionTier.starter,
+          : planName.toLowerCase().contains('pro') ||
+                planName.toLowerCase().contains('standard')
+          ? SubscriptionTier.pro
+          : SubscriptionTier.starter,
       flatCount: createdSociety.totalFlats,
       ratePerFlat: 25.0,
       monthlyTotal: createdSociety.totalFlats * 25.0,
@@ -100,7 +101,8 @@ class SocietyEndpoint extends Endpoint {
     if (assignedFlat != 'Admin Office') {
       final existingFlats = await Flat.db.find(
         session,
-        where: (t) => t.societyId.equals(societyId) & t.flatNumber.equals(assignedFlat),
+        where: (t) =>
+            t.societyId.equals(societyId) & t.flatNumber.equals(assignedFlat),
       );
       if (existingFlats.isEmpty) {
         var building = await Building.db.findFirstRow(
@@ -108,16 +110,17 @@ class SocietyEndpoint extends Endpoint {
           where: (t) => t.societyId.equals(societyId),
         );
         building ??= await Building.db.insertRow(
-            session,
-            Building(
-              societyId: societyId,
-              name: 'Wing A',
-              totalFloors: 10,
-              createdAt: DateTime.now(),
-            ),
-          );
+          session,
+          Building(
+            societyId: societyId,
+            name: 'Wing A',
+            totalFloors: 10,
+            createdAt: DateTime.now(),
+          ),
+        );
 
-        final digits = int.tryParse(assignedFlat.replaceAll(RegExp(r'[^0-9]'), '')) ?? 101;
+        final digits =
+            int.tryParse(assignedFlat.replaceAll(RegExp(r'[^0-9]'), '')) ?? 101;
         await Flat.db.insertRow(
           session,
           Flat(
@@ -186,7 +189,10 @@ class SocietyEndpoint extends Endpoint {
   }
 
   /// Get society users/members
-  Future<List<SocietyUser>> getSocietyUsers(Session session, int societyId) async {
+  Future<List<SocietyUser>> getSocietyUsers(
+    Session session,
+    int societyId,
+  ) async {
     final auth = await AuthContext.require(session);
     auth.requireSociety(societyId);
     return await SocietyUser.db.find(
@@ -197,7 +203,10 @@ class SocietyEndpoint extends Endpoint {
   }
 
   /// Register/Add a society user (Chairman / Committee / Admin)
-  Future<SocietyUser> createSocietyUser(Session session, SocietyUser user) async {
+  Future<SocietyUser> createSocietyUser(
+    Session session,
+    SocietyUser user,
+  ) async {
     final auth = await AuthContext.require(session);
     auth.requireRole({UserRole.chairman, UserRole.committee, UserRole.admin});
     if (auth.role != UserRole.admin) user.societyId = auth.societyId;
@@ -263,7 +272,8 @@ class SocietyEndpoint extends Endpoint {
       // Already accepted, find and return existing user
       final existingUsers = await SocietyUser.db.find(
         session,
-        where: (t) => t.societyId.equals(invite.societyId) & t.phone.equals(invite.phone),
+        where: (t) =>
+            t.societyId.equals(invite.societyId) & t.phone.equals(invite.phone),
       );
       if (existingUsers.isNotEmpty) return existingUsers.first;
     }

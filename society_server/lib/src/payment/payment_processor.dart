@@ -26,7 +26,10 @@ class PaymentProcessor {
     );
 
     if (txRecord != null && txRecord.isProcessed) {
-      final existingBill = await MaintenanceBill.db.findById(session, txRecord.billId);
+      final existingBill = await MaintenanceBill.db.findById(
+        session,
+        txRecord.billId,
+      );
       final existingRecord = await PaymentRecord.db.findFirstRow(
         session,
         where: (t) => t.billId.equals(txRecord.billId),
@@ -46,7 +49,10 @@ class PaymentProcessor {
       where: (t) => t.transactionReference.equals(paymentId),
     );
     if (duplicatePayment != null) {
-      final existingBill = await MaintenanceBill.db.findById(session, duplicatePayment.billId);
+      final existingBill = await MaintenanceBill.db.findById(
+        session,
+        duplicatePayment.billId,
+      );
       return PaymentVerificationResult(
         success: true,
         message: 'Payment already recorded (idempotent)',
@@ -85,7 +91,8 @@ class PaymentProcessor {
       );
 
       // B. Create PaymentRecord
-      final receiptNum = 'RCP-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
+      final receiptNum =
+          'RCP-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
       final totalAmount = txRecord.amount;
 
       final paymentRecord = PaymentRecord(
@@ -110,10 +117,12 @@ class PaymentProcessor {
       // C. Post balanced LedgerEntry (totalDebit == totalCredit)
       final ledgerEntry = LedgerEntry(
         societyId: bill.societyId,
-        entryNumber: 'JE-COL-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+        entryNumber:
+            'JE-COL-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
         voucherId: 0,
         entryDate: DateTime.now(),
-        description: 'Maintenance Collection: Flat ${bill.flatNumber} (Razorpay - $paymentId, Receipt: $receiptNum)',
+        description:
+            'Maintenance Collection: Flat ${bill.flatNumber} (Razorpay - $paymentId, Receipt: $receiptNum)',
         postedByName: 'Razorpay Auto-Reconciliation',
         totalDebit: totalAmount,
         totalCredit: totalAmount,
@@ -135,7 +144,8 @@ class PaymentProcessor {
         actorName: actorName ?? 'Resident Member',
         actorRole: actorRole ?? UserRole.resident,
         target: 'Bill ${bill.billNumber} (${bill.flatNumber})',
-        description: 'Payment of ₹${totalAmount.toStringAsFixed(2)} verified via Razorpay ($paymentId). Receipt: $receiptNum',
+        description:
+            'Payment of ₹${totalAmount.toStringAsFixed(2)} verified via Razorpay ($paymentId). Receipt: $receiptNum',
         transaction: tx,
       );
 

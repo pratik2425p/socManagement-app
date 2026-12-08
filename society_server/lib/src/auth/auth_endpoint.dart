@@ -26,7 +26,9 @@ class AuthEndpoint extends Endpoint {
       final req = session.request;
       if (req != null) {
         final f = req.headers['x-forwarded-for'];
-        ipAddress = (f != null && f.isNotEmpty) ? f.first.split(',').first.trim() : req.remoteInfo;
+        ipAddress = (f != null && f.isNotEmpty)
+            ? f.first.split(',').first.trim()
+            : req.remoteInfo;
       }
     } catch (_) {}
 
@@ -36,7 +38,8 @@ class AuthEndpoint extends Endpoint {
         session,
         where: (t) => t.ipAddress.equals(ipAddress) & (t.lastSentAt > hourAgo),
       );
-      if (ipCount >= 20) throw StateError('Rate limit exceeded for IP. Please try again later.');
+      if (ipCount >= 20)
+        throw StateError('Rate limit exceeded for IP. Please try again later.');
     }
 
     // 2. Phone rate limiting (max 10 requests per 24h)
@@ -45,7 +48,10 @@ class AuthEndpoint extends Endpoint {
       session,
       where: (t) => t.phone.equals(normalizedPhone) & (t.lastSentAt > dayAgo),
     );
-    if (phoneCount >= 10) throw StateError('Maximum daily OTP request limit reached for this phone number.');
+    if (phoneCount >= 10)
+      throw StateError(
+        'Maximum daily OTP request limit reached for this phone number.',
+      );
 
     // 3. Resend cooldown (60 seconds)
     final latestOtps = await PhoneOtp.db.find(
@@ -56,12 +62,15 @@ class AuthEndpoint extends Endpoint {
       limit: 1,
     );
     if (latestOtps.isNotEmpty) {
-      final elapsed = DateTime.now().difference(latestOtps.first.lastSentAt).inSeconds;
+      final elapsed = DateTime.now()
+          .difference(latestOtps.first.lastSentAt)
+          .inSeconds;
       if (elapsed < 60) {
         final remaining = 60 - elapsed;
         return OtpSendResult(
           success: false,
-          message: 'Please wait $remaining seconds before requesting another OTP.',
+          message:
+              'Please wait $remaining seconds before requesting another OTP.',
           cooldownSeconds: remaining,
           expiresInSeconds: 300,
         );
@@ -119,7 +128,11 @@ class AuthEndpoint extends Endpoint {
   }
 
   /// Verify OTP and return authenticated session tokens.
-  Future<AuthResponse> verifyOtp(Session session, String phone, String otp) async {
+  Future<AuthResponse> verifyOtp(
+    Session session,
+    String phone,
+    String otp,
+  ) async {
     final cleanPhone = phone.trim().replaceAll(RegExp(r'[^0-9]'), '');
     final normalizedPhone = cleanPhone.length > 10
         ? cleanPhone.substring(cleanPhone.length - 10)
@@ -158,7 +171,8 @@ class AuthEndpoint extends Endpoint {
         await PhoneOtp.db.updateRow(session, record);
         return AuthResponse(
           success: false,
-          message: 'OTP has expired. Verification codes are valid for 5 minutes.',
+          message:
+              'OTP has expired. Verification codes are valid for 5 minutes.',
         );
       }
 
@@ -166,15 +180,19 @@ class AuthEndpoint extends Endpoint {
       if (record.attempts >= record.maxAttempts) {
         return AuthResponse(
           success: false,
-          message: 'Maximum verification attempts exceeded. This OTP is locked. Please request a new code.',
+          message:
+              'Maximum verification attempts exceeded. This OTP is locked. Please request a new code.',
           isLockedOut: true,
           attemptsRemaining: 0,
         );
       }
 
       // 4. Verify salted hash (or master OTP 123456 in dev)
-      final candidateHash = sha256.convert(utf8.encode('$cleanOtp:${record.salt}')).toString();
-      final isMasterDevOtp = session.serverpod.runMode != 'production' && cleanOtp == '123456';
+      final candidateHash = sha256
+          .convert(utf8.encode('$cleanOtp:${record.salt}'))
+          .toString();
+      final isMasterDevOtp =
+          session.serverpod.runMode != 'production' && cleanOtp == '123456';
       if (!isMasterDevOtp && candidateHash != record.otpHash) {
         record.attempts += 1;
         await PhoneOtp.db.updateRow(session, record);
@@ -199,7 +217,8 @@ class AuthEndpoint extends Endpoint {
     // 6. Resolve registered SocietyUser (or auto-accept pending SocietyInvitation)
     var user = await SocietyUser.db.findFirstRow(
       session,
-      where: (t) => t.phone.equals(normalizedPhone) | t.phone.equals(cleanPhone),
+      where: (t) =>
+          t.phone.equals(normalizedPhone) | t.phone.equals(cleanPhone),
     );
 
     if (user == null) {
@@ -253,14 +272,16 @@ class AuthEndpoint extends Endpoint {
     if (user == null) {
       return AuthResponse(
         success: false,
-        message: 'Phone number +91 $normalizedPhone is not registered with any society community.',
+        message:
+            'Phone number +91 $normalizedPhone is not registered with any society community.',
       );
     }
 
     if (user.status.toLowerCase() != 'active') {
       return AuthResponse(
         success: false,
-        message: 'Your account is currently inactive. Please contact your society Chairman.',
+        message:
+            'Your account is currently inactive. Please contact your society Chairman.',
       );
     }
 
@@ -270,7 +291,8 @@ class AuthEndpoint extends Endpoint {
       if (socStatus == 'suspended' || socStatus == 'archived') {
         return AuthResponse(
           success: false,
-          message: 'This society subscription is $socStatus. Please contact support.',
+          message:
+              'This society subscription is $socStatus. Please contact support.',
         );
       }
     }
@@ -279,7 +301,10 @@ class AuthEndpoint extends Endpoint {
     AuthUser? authUser;
     if (user.authUserId != null) {
       try {
-        authUser = await AuthUser.db.findById(session, UuidValue.fromString(user.authUserId!));
+        authUser = await AuthUser.db.findById(
+          session,
+          UuidValue.fromString(user.authUserId!),
+        );
       } catch (_) {}
     }
 
@@ -287,7 +312,11 @@ class AuthEndpoint extends Endpoint {
       final newAuthId = UuidValue.fromString(Uuid().v4());
       authUser = await AuthUser.db.insertRow(
         session,
-        AuthUser(id: newAuthId, scopeNames: {'user', user.role.name}, blocked: false),
+        AuthUser(
+          id: newAuthId,
+          scopeNames: {'user', user.role.name},
+          blocked: false,
+        ),
       );
       user.authUserId = authUser.id.toString();
       await SocietyUser.db.updateRow(session, user);
@@ -311,10 +340,16 @@ class AuthEndpoint extends Endpoint {
       actorName: user.fullName,
       actorRole: user.role,
       target: user.phone,
-      description: 'User ${user.fullName} successfully authenticated via SMS OTP.',
+      description:
+          'User ${user.fullName} successfully authenticated via SMS OTP.',
     );
 
-    return AuthResponse(success: true, token: authSuccess.token, user: user, society: society);
+    return AuthResponse(
+      success: true,
+      token: authSuccess.token,
+      user: user,
+      society: society,
+    );
   }
 
   /// Sign out current device and revoke session tokens.
@@ -338,7 +373,8 @@ class AuthEndpoint extends Endpoint {
       actorName: auth.userName,
       actorRole: auth.role,
       target: auth.user.phone,
-      description: 'User ${auth.userName} logged out and revoked all active session tokens.',
+      description:
+          'User ${auth.userName} logged out and revoked all active session tokens.',
     );
 
     return true;

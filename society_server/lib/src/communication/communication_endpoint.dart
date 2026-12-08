@@ -39,20 +39,27 @@ class CommunicationEndpoint extends Endpoint {
     String? flatNumber,
   }) async {
     final auth = await AuthContext.require(session);
-    final filterFlat = (auth.role == UserRole.resident) ? auth.flatNumber : flatNumber;
+    final filterFlat = (auth.role == UserRole.resident)
+        ? auth.flatNumber
+        : flatNumber;
 
     return await Complaint.db.find(
       session,
       where: (t) =>
           t.societyId.equals(auth.societyId) &
-          (filterFlat != null ? t.flatNumber.equals(filterFlat) : Constant.bool(true)),
+          (filterFlat != null
+              ? t.flatNumber.equals(filterFlat)
+              : Constant.bool(true)),
       orderBy: (t) => t.createdAt,
       orderDescending: true,
     );
   }
 
   /// Raise a new complaint
-  Future<Complaint> createComplaint(Session session, Complaint complaint) async {
+  Future<Complaint> createComplaint(
+    Session session,
+    Complaint complaint,
+  ) async {
     final auth = await AuthContext.require(session);
     complaint.societyId = auth.societyId;
     complaint.status = ComplaintStatus.open;
@@ -74,7 +81,8 @@ class CommunicationEndpoint extends Endpoint {
     if (resolutionNotes != null) {
       complaint.resolutionNotes = resolutionNotes;
     }
-    if (status == ComplaintStatus.resolved || status == ComplaintStatus.closed) {
+    if (status == ComplaintStatus.resolved ||
+        status == ComplaintStatus.closed) {
       complaint.resolvedAt = DateTime.now();
     }
 

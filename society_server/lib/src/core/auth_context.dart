@@ -48,7 +48,9 @@ class AuthContext {
   static Future<AuthContext> require(Session session) async {
     final authInfo = session.authenticated;
     if (authInfo == null) {
-      throw StateError('Unauthorized: You must be authenticated to perform this operation.');
+      throw StateError(
+        'Unauthorized: You must be authenticated to perform this operation.',
+      );
     }
 
     // Match by userIdentifier (AuthUser UUID, phone, or email)
@@ -102,10 +104,13 @@ class AuthContext {
     );
     if (latestConfig == null) return;
     try {
-      final decoded = jsonDecode(latestConfig.description) as Map<String, dynamic>;
+      final decoded =
+          jsonDecode(latestConfig.description) as Map<String, dynamic>;
       final mods = decoded['modules'] as Map<String, dynamic>?;
       if (mods != null && mods[moduleKey] == false) {
-        throw StateError('Access denied: Module "$moduleKey" is not enabled for this society.');
+        throw StateError(
+          'Access denied: Module "$moduleKey" is not enabled for this society.',
+        );
       }
     } catch (e) {
       if (e is StateError) rethrow;

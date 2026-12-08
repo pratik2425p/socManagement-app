@@ -29,7 +29,9 @@ void run(List<String> args) async {
       s3SecretKey != null &&
       s3AccessKey.isNotEmpty &&
       s3SecretKey.isNotEmpty) {
-    final endpointUri = Uri.parse(s3Endpoint ?? 'https://s3.$s3Region.amazonaws.com');
+    final endpointUri = Uri.parse(
+      s3Endpoint ?? 'https://s3.$s3Region.amazonaws.com',
+    );
     pod.addCloudStorage(
       S3CompatCloudStorage(
         storageId: 'public',

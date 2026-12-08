@@ -18,18 +18,21 @@ class RazorpayService {
 
   factory RazorpayService.fromSession(Session session) {
     final shared = session.passwords['shared'] as Map<dynamic, dynamic>? ?? {};
-    final keyId = (session.passwords['razorpayKeyId'] ??
-            shared['razorpayKeyId'] ??
-            'rzp_test_society_key')
-        .toString();
-    final keySecret = (session.passwords['razorpayKeySecret'] ??
-            shared['razorpayKeySecret'] ??
-            'rzp_test_secret_123456789')
-        .toString();
-    final webhookSecret = (session.passwords['razorpayWebhookSecret'] ??
-            shared['razorpayWebhookSecret'] ??
-            'whsec_society_test_secret_987654321')
-        .toString();
+    final keyId =
+        (session.passwords['razorpayKeyId'] ??
+                shared['razorpayKeyId'] ??
+                'rzp_test_society_key')
+            .toString();
+    final keySecret =
+        (session.passwords['razorpayKeySecret'] ??
+                shared['razorpayKeySecret'] ??
+                'rzp_test_secret_123456789')
+            .toString();
+    final webhookSecret =
+        (session.passwords['razorpayWebhookSecret'] ??
+                shared['razorpayWebhookSecret'] ??
+                'whsec_society_test_secret_987654321')
+            .toString();
 
     return RazorpayService(
       keyId: keyId,
@@ -48,12 +51,18 @@ class RazorpayService {
     Map<String, String>? notes,
   }) async {
     // If not default test keys and valid key format, invoke Razorpay API
-    if (keyId.startsWith('rzp_live_') || (keyId.startsWith('rzp_test_') && !keySecret.contains('123456789'))) {
+    if (keyId.startsWith('rzp_live_') ||
+        (keyId.startsWith('rzp_test_') && !keySecret.contains('123456789'))) {
       try {
         final client = HttpClient();
-        final request = await client.postUrl(Uri.parse('https://api.razorpay.com/v1/orders'));
+        final request = await client.postUrl(
+          Uri.parse('https://api.razorpay.com/v1/orders'),
+        );
         final basicAuth = base64Encode(utf8.encode('$keyId:$keySecret'));
-        request.headers.set(HttpHeaders.authorizationHeader, 'Basic $basicAuth');
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Basic $basicAuth',
+        );
         request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
 
         final payload = jsonEncode({

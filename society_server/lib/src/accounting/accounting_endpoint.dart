@@ -27,7 +27,12 @@ class AccountingEndpoint extends Endpoint {
     VoucherRequest request,
   ) async {
     final auth = await AuthContext.require(session);
-    auth.requireRole({UserRole.chairman, UserRole.committee, UserRole.accountant, UserRole.admin});
+    auth.requireRole({
+      UserRole.chairman,
+      UserRole.committee,
+      UserRole.accountant,
+      UserRole.admin,
+    });
     request.societyId = auth.societyId;
     request.status = VoucherStatus.pendingApproval;
     return await VoucherRequest.db.insertRow(session, request);
@@ -90,7 +95,8 @@ class AccountingEndpoint extends Endpoint {
 
     final entry = LedgerEntry(
       societyId: voucher?.societyId ?? auth.societyId,
-      entryNumber: 'JE-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+      entryNumber:
+          'JE-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
       voucherId: voucherId,
       entryDate: DateTime.now(),
       description: description,
@@ -104,7 +110,10 @@ class AccountingEndpoint extends Endpoint {
   }
 
   /// Fetch financial ledger entries
-  Future<List<LedgerEntry>> getLedgerEntries(Session session, int societyId) async {
+  Future<List<LedgerEntry>> getLedgerEntries(
+    Session session,
+    int societyId,
+  ) async {
     final auth = await AuthContext.require(session);
     auth.requireSociety(societyId);
     return await LedgerEntry.db.find(
@@ -116,7 +125,10 @@ class AccountingEndpoint extends Endpoint {
   }
 
   /// Fetch chart of accounts
-  Future<List<LedgerAccount>> getLedgerAccounts(Session session, int societyId) async {
+  Future<List<LedgerAccount>> getLedgerAccounts(
+    Session session,
+    int societyId,
+  ) async {
     final auth = await AuthContext.require(session);
     auth.requireSociety(societyId);
     return await LedgerAccount.db.find(

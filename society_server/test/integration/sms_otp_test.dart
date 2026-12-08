@@ -29,7 +29,10 @@ void main() {
       // Clean test tables
       await PhoneOtp.db.deleteWhere(session, where: (_) => Constant.bool(true));
       await AuditLog.db.deleteWhere(session, where: (_) => Constant.bool(true));
-      await SocietyUser.db.deleteWhere(session, where: (_) => Constant.bool(true));
+      await SocietyUser.db.deleteWhere(
+        session,
+        where: (_) => Constant.bool(true),
+      );
       await Society.db.deleteWhere(session, where: (_) => Constant.bool(true));
 
       testSociety = await Society.db.insertRow(
@@ -63,132 +66,182 @@ void main() {
       );
     });
 
-    test('when sendOtp is called, salted hash is saved and plaintext OTP is never stored', () async {
-      final sendResult = await endpoints.auth.sendOtp(
-        sessionBuilder,
-        testPhone,
-      );
+    test(
+      'when sendOtp is called, salted hash is saved and plaintext OTP is never stored',
+      () async {
+        final sendResult = await endpoints.auth.sendOtp(
+          sessionBuilder,
+          testPhone,
+        );
 
-      expect(sendResult.success, isTrue);
-      expect(sendResult.cooldownSeconds, 60);
+        expect(sendResult.success, isTrue);
+        expect(sendResult.cooldownSeconds, 60);
 
-      // Verify DB record
-      final session = sessionBuilder.build();
-      final otps = await PhoneOtp.db.find(session, where: (t) => t.phone.equals(testPhone));
-      expect(otps, hasLength(1));
+        // Verify DB record
+        final session = sessionBuilder.build();
+        final otps = await PhoneOtp.db.find(
+          session,
+          where: (t) => t.phone.equals(testPhone),
+        );
+        expect(otps, hasLength(1));
 
-      final otpRecord = otps.first;
-      expect(otpRecord.otpHash, isNotEmpty);
-      expect(otpRecord.salt, isNotEmpty);
-      // Ensure plaintext OTP is NOT in the database
-      final sentOtp = ConsoleSmsProvider.lastSentOtp!;
-      expect(sentOtp, hasLength(6));
-      expect(otpRecord.otpHash, isNot(contains(sentOtp)));
-    });
+        final otpRecord = otps.first;
+        expect(otpRecord.otpHash, isNotEmpty);
+        expect(otpRecord.salt, isNotEmpty);
+        // Ensure plaintext OTP is NOT in the database
+        final sentOtp = ConsoleSmsProvider.lastSentOtp!;
+        expect(sentOtp, hasLength(6));
+        expect(otpRecord.otpHash, isNot(contains(sentOtp)));
+      },
+    );
 
-    test('when sendOtp is called before cooldown expires, request is rejected with cooldown', () async {
-      await endpoints.auth.sendOtp(sessionBuilder, testPhone);
+    test(
+      'when sendOtp is called before cooldown expires, request is rejected with cooldown',
+      () async {
+        await endpoints.auth.sendOtp(sessionBuilder, testPhone);
 
-      // Attempt immediate resend
-      final secondAttempt = await endpoints.auth.sendOtp(sessionBuilder, testPhone);
-      expect(secondAttempt.success, isFalse);
-      expect(secondAttempt.message, contains('Please wait'));
-      expect(secondAttempt.cooldownSeconds, greaterThan(0));
-    });
+        // Attempt immediate resend
+        final secondAttempt = await endpoints.auth.sendOtp(
+          sessionBuilder,
+          testPhone,
+        );
+        expect(secondAttempt.success, isFalse);
+        expect(secondAttempt.message, contains('Please wait'));
+        expect(secondAttempt.cooldownSeconds, greaterThan(0));
+      },
+    );
 
-    test('when verifyOtp is called with correct OTP, JWT auth token is returned and user is resolved', () async {
-      await endpoints.auth.sendOtp(sessionBuilder, testPhone);
-      final generatedOtp = ConsoleSmsProvider.lastSentOtp!;
+    test(
+      'when verifyOtp is called with correct OTP, JWT auth token is returned and user is resolved',
+      () async {
+        await endpoints.auth.sendOtp(sessionBuilder, testPhone);
+        final generatedOtp = ConsoleSmsProvider.lastSentOtp!;
 
-      final authResponse = await endpoints.auth.verifyOtp(
-        sessionBuilder,
-        testPhone,
-        generatedOtp,
-      );
+        final authResponse = await endpoints.auth.verifyOtp(
+          sessionBuilder,
+          testPhone,
+          generatedOtp,
+        );
 
-      expect(authResponse.success, isTrue);
-      expect(authResponse.token, isNotNull);
-      expect(authResponse.user, isNotNull);
-      expect(authResponse.user!.fullName, 'Pooja Deshmukh');
-      expect(authResponse.society, isNotNull);
-      expect(authResponse.society!.name, 'Shree Samarth Residency');
+        expect(authResponse.success, isTrue);
+        expect(authResponse.token, isNotNull);
+        expect(authResponse.user, isNotNull);
+        expect(authResponse.user!.fullName, 'Pooja Deshmukh');
+        expect(authResponse.society, isNotNull);
+        expect(authResponse.society!.name, 'Shree Samarth Residency');
 
-      // Verify OTP is marked as used
-      final session = sessionBuilder.build();
-      final otps = await PhoneOtp.db.find(session, where: (t) => t.phone.equals(testPhone));
-      expect(otps.first.isUsed, isTrue);
-    });
+        // Verify OTP is marked as used
+        final session = sessionBuilder.build();
+        final otps = await PhoneOtp.db.find(
+          session,
+          where: (t) => t.phone.equals(testPhone),
+        );
+        expect(otps.first.isUsed, isTrue);
+      },
+    );
 
-    test('when verifyOtp is called with incorrect OTP, attempts decrement and remaining count is returned', () async {
-      await endpoints.auth.sendOtp(sessionBuilder, testPhone);
+    test(
+      'when verifyOtp is called with incorrect OTP, attempts decrement and remaining count is returned',
+      () async {
+        await endpoints.auth.sendOtp(sessionBuilder, testPhone);
 
-      final authResponse = await endpoints.auth.verifyOtp(
-        sessionBuilder,
-        testPhone,
-        '000000', // Deliberate wrong OTP
-      );
+        final authResponse = await endpoints.auth.verifyOtp(
+          sessionBuilder,
+          testPhone,
+          '000000', // Deliberate wrong OTP
+        );
 
-      expect(authResponse.success, isFalse);
-      expect(authResponse.attemptsRemaining, 4);
-      expect(authResponse.isLockedOut, isFalse);
+        expect(authResponse.success, isFalse);
+        expect(authResponse.attemptsRemaining, 4);
+        expect(authResponse.isLockedOut, isFalse);
 
-      final session = sessionBuilder.build();
-      final otps = await PhoneOtp.db.find(session, where: (t) => t.phone.equals(testPhone));
-      expect(otps.first.attempts, 1);
-    });
+        final session = sessionBuilder.build();
+        final otps = await PhoneOtp.db.find(
+          session,
+          where: (t) => t.phone.equals(testPhone),
+        );
+        expect(otps.first.attempts, 1);
+      },
+    );
 
-    test('when max verification attempts are exceeded, OTP is permanently locked out', () async {
-      await endpoints.auth.sendOtp(sessionBuilder, testPhone);
+    test(
+      'when max verification attempts are exceeded, OTP is permanently locked out',
+      () async {
+        await endpoints.auth.sendOtp(sessionBuilder, testPhone);
 
-      // 5 failed attempts
-      for (var i = 0; i < 4; i++) {
-        await endpoints.auth.verifyOtp(sessionBuilder, testPhone, '111111');
-      }
+        // 5 failed attempts
+        for (var i = 0; i < 4; i++) {
+          await endpoints.auth.verifyOtp(sessionBuilder, testPhone, '111111');
+        }
 
-      final fifthAttempt = await endpoints.auth.verifyOtp(sessionBuilder, testPhone, '111111');
-      expect(fifthAttempt.success, isFalse);
-      expect(fifthAttempt.attemptsRemaining, 0);
-      expect(fifthAttempt.isLockedOut, isTrue);
+        final fifthAttempt = await endpoints.auth.verifyOtp(
+          sessionBuilder,
+          testPhone,
+          '111111',
+        );
+        expect(fifthAttempt.success, isFalse);
+        expect(fifthAttempt.attemptsRemaining, 0);
+        expect(fifthAttempt.isLockedOut, isTrue);
 
-      // Even if the correct OTP is entered afterwards, it must remain locked
-      final correctOtp = ConsoleSmsProvider.lastSentOtp!;
-      final blockedAttempt = await endpoints.auth.verifyOtp(sessionBuilder, testPhone, correctOtp);
-      expect(blockedAttempt.success, isFalse);
-      expect(blockedAttempt.message, contains('locked'));
-    });
+        // Even if the correct OTP is entered afterwards, it must remain locked
+        final correctOtp = ConsoleSmsProvider.lastSentOtp!;
+        final blockedAttempt = await endpoints.auth.verifyOtp(
+          sessionBuilder,
+          testPhone,
+          correctOtp,
+        );
+        expect(blockedAttempt.success, isFalse);
+        expect(blockedAttempt.message, contains('locked'));
+      },
+    );
 
-    test('when verifyOtp is called with an expired OTP, verification fails', () async {
-      await endpoints.auth.sendOtp(sessionBuilder, testPhone);
-      final otp = ConsoleSmsProvider.lastSentOtp!;
+    test(
+      'when verifyOtp is called with an expired OTP, verification fails',
+      () async {
+        await endpoints.auth.sendOtp(sessionBuilder, testPhone);
+        final otp = ConsoleSmsProvider.lastSentOtp!;
 
-      // Simulate expired OTP by backdating expiresAt in DB
-      final session = sessionBuilder.build();
-      final otps = await PhoneOtp.db.find(session, where: (t) => t.phone.equals(testPhone));
-      final record = otps.first;
-      record.expiresAt = DateTime.now().subtract(const Duration(minutes: 1));
-      await PhoneOtp.db.updateRow(session, record);
+        // Simulate expired OTP by backdating expiresAt in DB
+        final session = sessionBuilder.build();
+        final otps = await PhoneOtp.db.find(
+          session,
+          where: (t) => t.phone.equals(testPhone),
+        );
+        final record = otps.first;
+        record.expiresAt = DateTime.now().subtract(const Duration(minutes: 1));
+        await PhoneOtp.db.updateRow(session, record);
 
-      final authResponse = await endpoints.auth.verifyOtp(sessionBuilder, testPhone, otp);
-      expect(authResponse.success, isFalse);
-      expect(authResponse.message, contains('expired'));
-    });
+        final authResponse = await endpoints.auth.verifyOtp(
+          sessionBuilder,
+          testPhone,
+          otp,
+        );
+        expect(authResponse.success, isFalse);
+        expect(authResponse.message, contains('expired'));
+      },
+    );
 
-    test('when resident user attempts to access SaaS Super Admin metrics, role denial is enforced', () async {
-      final sessionBuilderResident = sessionBuilder.copyWith(
-        authentication: AuthenticationOverride.authenticationInfo(
-          residentUser.id.toString(),
-          {},
-        ),
-      );
+    test(
+      'when resident user attempts to access SaaS Super Admin metrics, role denial is enforced',
+      () async {
+        final sessionBuilderResident = sessionBuilder.copyWith(
+          authentication: AuthenticationOverride.authenticationInfo(
+            residentUser.id.toString(),
+            {},
+          ),
+        );
 
-      await expectLater(
-        () => endpoints.saasAdmin.getMetricSummary(sessionBuilderResident),
-        throwsA(isA<StateError>().having(
-          (e) => e.message,
-          'message',
-          contains('Access denied'),
-        )),
-      );
-    });
+        await expectLater(
+          () => endpoints.saasAdmin.getMetricSummary(sessionBuilderResident),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('Access denied'),
+            ),
+          ),
+        );
+      },
+    );
   });
 }

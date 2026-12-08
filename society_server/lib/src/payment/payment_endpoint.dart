@@ -26,7 +26,9 @@ class PaymentEndpoint extends Endpoint {
         auth.user.flatNumber != null &&
         auth.user.flatNumber!.isNotEmpty &&
         bill.flatNumber != auth.user.flatNumber) {
-      throw StateError('Residents can only pay bills for their own flat (${auth.user.flatNumber})');
+      throw StateError(
+        'Residents can only pay bills for their own flat (${auth.user.flatNumber})',
+      );
     }
 
     if (bill.status == BillStatus.paid) {
@@ -139,10 +141,14 @@ class PaymentEndpoint extends Endpoint {
     try {
       final data = jsonDecode(payload) as Map<String, dynamic>;
       final event = data['event'] as String? ?? '';
-      final payment = data['payload']?['payment']?['entity'] as Map<String, dynamic>?;
-      final order = data['payload']?['order']?['entity'] as Map<String, dynamic>?;
+      final payment =
+          data['payload']?['payment']?['entity'] as Map<String, dynamic>?;
+      final order =
+          data['payload']?['order']?['entity'] as Map<String, dynamic>?;
 
-      final paymentId = (payment?['id'] ?? 'pay_wh_${DateTime.now().millisecondsSinceEpoch}').toString();
+      final paymentId =
+          (payment?['id'] ?? 'pay_wh_${DateTime.now().millisecondsSinceEpoch}')
+              .toString();
       final orderId = (payment?['order_id'] ?? order?['id'])?.toString();
 
       if (orderId == null) {

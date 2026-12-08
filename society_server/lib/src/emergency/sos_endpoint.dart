@@ -41,7 +41,8 @@ class SosEndpoint extends Endpoint {
       session,
       societyId: auth.societyId,
       title: '🚨 EMERGENCY SOS: Flat ${created.flatNumber}',
-      body: '${created.emergencyType.name.toUpperCase()} emergency reported by ${created.raisedByName}!',
+      body:
+          '${created.emergencyType.name.toUpperCase()} emergency reported by ${created.raisedByName}!',
       highPriority: true,
       data: {
         'type': 'sos_alert',
@@ -60,7 +61,8 @@ class SosEndpoint extends Endpoint {
       actorName: auth.userName,
       actorRole: auth.role,
       target: 'Flat ${created.flatNumber}',
-      description: 'Emergency SOS (${created.emergencyType.name}) triggered by ${created.raisedByName}',
+      description:
+          'Emergency SOS (${created.emergencyType.name}) triggered by ${created.raisedByName}',
     );
 
     return created;
@@ -75,7 +77,8 @@ class SosEndpoint extends Endpoint {
       session,
       where: (t) =>
           t.societyId.equals(auth.societyId) &
-          (t.status.equals(SosStatus.active) | t.status.equals(SosStatus.acknowledged)),
+          (t.status.equals(SosStatus.active) |
+              t.status.equals(SosStatus.acknowledged)),
       orderBy: (t) => t.raisedAt,
       orderDescending: true,
     );
