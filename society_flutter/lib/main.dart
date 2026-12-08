@@ -74,7 +74,7 @@ class SocietyApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: _themed(AppTheme.lightTheme, brand),
           darkTheme: _themed(AppTheme.darkTheme, brand),
-          themeMode: ThemeMode.system,
+          themeMode: ThemeMode.light,
           home: HomeScreen(state: globalSocietyState),
           routes: {
             '/documents': (ctx) => DocumentVaultScreen(state: globalSocietyState),

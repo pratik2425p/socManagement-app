@@ -611,6 +611,31 @@ class Endpoints extends _i1.EndpointDispatch {
                 params['otp'],
               ),
         ),
+        'loginSuperAdmin': _i1.MethodConnector(
+          name: 'loginSuperAdmin',
+          params: {
+            'email': _i1.ParameterDescription(
+              name: 'email',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'password': _i1.ParameterDescription(
+              name: 'password',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['auth'] as _i5.AuthEndpoint).loginSuperAdmin(
+                session,
+                params['email'],
+                params['password'],
+              ),
+        ),
         'signOut': _i1.MethodConnector(
           name: 'signOut',
           params: {},

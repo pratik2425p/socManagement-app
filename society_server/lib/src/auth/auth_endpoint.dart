@@ -302,7 +302,76 @@ class AuthEndpoint extends Endpoint {
       }
     }
 
-    // 7. Ensure Serverpod AuthUser exists and link to SocietyUser
+    return _issueAuthResponse(
+      session,
+      user,
+      method: 'sms',
+      auditAction: 'USER_LOGIN_SMS_OTP',
+      auditDescription:
+          'User ${user.fullName} successfully authenticated via SMS OTP.',
+    );
+  }
+
+  /// Authenticate platform Super Admin using email and password.
+  Future<AuthResponse> loginSuperAdmin(
+    Session session,
+    String email,
+    String password,
+  ) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final expectedEmail = (Platform.environment['SUPER_ADMIN_EMAIL'] ??
+            'nikam.pratik24@gmail.com')
+        .trim()
+        .toLowerCase();
+    final expectedPassword =
+        Platform.environment['SUPER_ADMIN_PASSWORD'] ?? '123456';
+
+    if (cleanEmail != expectedEmail || password != expectedPassword) {
+      return AuthResponse(
+        success: false,
+        message: 'Invalid super admin email or password.',
+      );
+    }
+
+    var user = await SocietyUser.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.email.equals(expectedEmail) & t.role.equals(UserRole.admin),
+    );
+
+    if (user == null) {
+      user = await SocietyUser.db.insertRow(
+        session,
+        SocietyUser(
+          societyId: 0,
+          fullName: 'Super Admin',
+          phone: '9999999999',
+          email: expectedEmail,
+          role: UserRole.admin,
+          flatNumber: null,
+          status: 'active',
+          createdAt: DateTime.now(),
+        ),
+      );
+    }
+
+    return _issueAuthResponse(
+      session,
+      user,
+      method: 'password',
+      auditAction: 'SUPER_ADMIN_LOGIN',
+      auditDescription: 'Super Admin $expectedEmail signed in.',
+    );
+  }
+
+  Future<AuthResponse> _issueAuthResponse(
+    Session session,
+    SocietyUser user, {
+    required String method,
+    required String auditAction,
+    required String auditDescription,
+  }) async {
+    // Ensure Serverpod AuthUser exists and link to SocietyUser
     AuthUser? authUser;
     if (user.authUserId != null) {
       try {
@@ -327,26 +396,27 @@ class AuthEndpoint extends Endpoint {
       await SocietyUser.db.updateRow(session, user);
     }
 
-    // 8. Issue Serverpod Auth Token
+    // Issue Serverpod Auth Token
     final authSuccess = await AuthServices.instance.tokenManager.issueToken(
       session,
       authUserId: authUser.id!,
-      method: 'sms',
+      method: method,
     );
-    final society = await Society.db.findById(session, user.societyId);
+    final society = user.societyId > 0
+        ? await Society.db.findById(session, user.societyId)
+        : null;
 
-    // 9. Append-only server audit trail
+    // Append-only server audit trail
     await AuditService.record(
       session,
       societyId: user.societyId,
       category: AuditCategory.gateSecurity,
-      action: 'USER_LOGIN_SMS_OTP',
+      action: auditAction,
       actorId: user.id,
       actorName: user.fullName,
       actorRole: user.role,
-      target: user.phone,
-      description:
-          'User ${user.fullName} successfully authenticated via SMS OTP.',
+      target: user.email.isNotEmpty ? user.email : user.phone,
+      description: auditDescription,
     );
 
     return AuthResponse(

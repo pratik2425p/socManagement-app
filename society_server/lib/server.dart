@@ -111,8 +111,10 @@ void run(List<String> args) async {
   // Start the server.
   await pod.start();
 
-  // Seed baseline data if empty.
-  await seedInitialData(pod);
+  // Seed baseline data only when explicitly enabled via env.
+  if (Platform.environment['ENABLE_DEMO_SEED'] == 'true') {
+    await seedInitialData(pod);
+  }
 }
 
 void _sendRegistrationCode(

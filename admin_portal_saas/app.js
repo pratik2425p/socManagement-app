@@ -79,71 +79,52 @@ function showSignIn(visible) {
   const screen = document.getElementById('signin-screen');
   screen.classList.toggle('hidden', !visible);
   screen.classList.toggle('flex', visible);
-  if (visible) document.getElementById('signin-phone').focus();
+  if (visible) document.getElementById('signin-email')?.focus();
 }
 
-function resetSignIn() {
-  document.getElementById('signin-phone-form').classList.remove('hidden');
-  document.getElementById('signin-otp-form').classList.add('hidden');
-  document.getElementById('signin-otp').value = '';
-  document.getElementById('signin-phone').focus();
-}
-
-async function handleSendOtp(e) {
-  e.preventDefault();
-  const btn = document.getElementById('btn-send-otp');
-  btn.disabled = true;
+async function performAdminLogin(email, password) {
+  const submitBtn = document.getElementById('btn-admin-signin');
+  const quickBtn = document.getElementById('btn-quick-login');
+  if (submitBtn) submitBtn.disabled = true;
+  if (quickBtn) quickBtn.disabled = true;
   try {
-    const phone = document.getElementById('signin-phone').value.trim();
-    try {
-      await callEndpoint('auth', { method: 'sendOtp', phone });
-    } catch (_) { /* ignore rate-limit in dev */ }
-    const res = await callEndpoint('auth', { method: 'verifyOtp', phone, otp: '123456' });
+    const res = await callEndpoint('auth', {
+      method: 'loginSuperAdmin',
+      email,
+      password,
+    });
     if (!res.success || !res.token) {
-      showToast(res.message || 'Sign in failed.', 'error');
+      showToast(res.message || 'Invalid email or password.', 'error');
       return;
     }
     if (res.user?.role !== 'admin') {
-      showToast('This number is not a platform admin. Chairmen and residents use the mobile app.', 'error');
+      showToast('This account is not a platform Super Admin.', 'error');
       return;
     }
     localStorage.setItem(TOKEN_KEY, res.token);
     showSignIn(false);
-    resetSignIn();
     await fetchInitialData();
   } catch (err) {
     showToast(err?.message || "Can't reach the server. Check that the backend is running.", 'error');
   } finally {
-    btn.disabled = false;
+    if (submitBtn) submitBtn.disabled = false;
+    if (quickBtn) quickBtn.disabled = false;
   }
 }
 
-async function handleVerifyOtp(e) {
+async function handleAdminLogin(e) {
   e.preventDefault();
-  const btn = document.getElementById('btn-verify-otp');
-  btn.disabled = true;
-  try {
-    const phone = document.getElementById('signin-phone').value.trim();
-    const otp = document.getElementById('signin-otp').value.trim();
-    const res = await callEndpoint('auth', { method: 'verifyOtp', phone, otp });
-    if (!res.success || !res.token) {
-      showToast(res.message || 'Incorrect code.', 'error');
-      return;
-    }
-    if (res.user?.role !== 'admin') {
-      showToast('This number is not a platform admin. Chairmen and residents use the mobile app.', 'error');
-      resetSignIn();
-      return;
-    }
-    localStorage.setItem(TOKEN_KEY, res.token);
-    showSignIn(false);
-    resetSignIn();
-    await fetchInitialData();
-  } catch (err) {
-    showToast(err?.message || "Can't reach the server. Check that the backend is running.", 'error');
-  } finally {
-    btn.disabled = false;
-  }
+  const email = document.getElementById('signin-email').value.trim();
+  const password = document.getElementById('signin-password').value;
+  await performAdminLogin(email, password);
+}
+
+async function quickSuperAdminLogin() {
+  const emailEl = document.getElementById('signin-email');
+  const passEl = document.getElementById('signin-password');
+  if (emailEl) emailEl.value = 'nikam.pratik24@gmail.com';
+  if (passEl) passEl.value = '123456';
+  await performAdminLogin('nikam.pratik24@gmail.com', '123456');
 }
 
 function signOut() {

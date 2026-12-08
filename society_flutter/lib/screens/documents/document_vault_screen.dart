@@ -147,10 +147,15 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> with SingleTi
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(
-                                                'Uploaded by: ${doc.uploadedByName} • ${doc.uploadedAt.day}/${doc.uploadedAt.month}/${doc.uploadedAt.year}',
-                                                style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                              Expanded(
+                                                child: Text(
+                                                  'Uploaded by: ${doc.uploadedByName} • ${doc.uploadedAt.day}/${doc.uploadedAt.month}/${doc.uploadedAt.year}',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                                ),
                                               ),
+                                              AppSpacing.hGapSm,
                                               Text(
                                                 doc.fileSize,
                                                 style: const TextStyle(

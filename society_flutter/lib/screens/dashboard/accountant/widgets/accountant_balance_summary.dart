@@ -12,10 +12,16 @@ class AccountantBalanceSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final paidBills = state.bills.where((b) => b.status == BillStatus.paid).toList();
-    final totalCollections = paidBills.fold(0.0, (sum, b) => sum + b.amount);
+    final totalCollections = paidBills.fold(0.0, (sum, b) => sum + b.amount + b.lateFee);
 
     final unpaidBills = state.bills.where((b) => b.status == BillStatus.unpaid).toList();
-    final totalUnpaid = unpaidBills.fold(0.0, (sum, b) => sum + b.amount);
+    final totalUnpaid = unpaidBills.fold(0.0, (sum, b) => sum + b.amount + b.lateFee);
+
+    final approvedVouchers = state.vouchers
+        .where((v) => v.status == VoucherStatus.approved || v.status == VoucherStatus.postedToLedger)
+        .toList();
+    final totalExpenses = approvedVouchers.fold(0.0, (sum, v) => sum + v.amount);
+    final netBalance = totalCollections - totalExpenses;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -26,16 +32,16 @@ class AccountantBalanceSummary extends StatelessWidget {
 
         final tiles = <Widget>[
           AppMetricTile(
-            title: 'HDFC Bank Account',
-            value: '₹3,42,850',
-            subtitle: 'Society Operations A/C',
+            title: 'Net Treasury Balance',
+            value: AppCurrencyFormatter.format(netBalance),
+            subtitle: netBalance >= 0 ? 'Available Surplus' : 'Treasury Deficit',
             icon: Icons.account_balance_rounded,
             accentColor: isDark ? const Color(0xFF60A5FA) : AppColors.primaryNavy,
           ),
-          const AppMetricTile(
-            title: 'Cash-in-Hand',
-            value: '₹18,400',
-            subtitle: 'Petty Cash Ledger',
+          AppMetricTile(
+            title: 'Approved Expenses',
+            value: AppCurrencyFormatter.format(totalExpenses),
+            subtitle: '${approvedVouchers.length} Vouchers Approved',
             icon: Icons.payments_rounded,
             accentColor: AppColors.accentTeal,
           ),

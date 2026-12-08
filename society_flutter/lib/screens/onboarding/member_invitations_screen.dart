@@ -305,7 +305,10 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
                         ],
                       ),
                       AppSpacing.vGapSm,
-                      Row(
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -323,7 +326,6 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
                               ),
                             ),
                           ),
-                          AppSpacing.hGapXs,
                           AppStatusChip(
                             label: inv.occupancyType == 'committee_member'
                                 ? 'COMMITTEE'
@@ -332,30 +334,34 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
                                 ? AppStatusVariant.info
                                 : AppStatusVariant.neutral,
                           ),
-                          const Spacer(),
-                          AppButton.text(
-                            label: 'Copy',
-                            icon: Icons.copy_rounded,
-                            height: 32,
-                            onPressed: () {
-                              Clipboard.setData(ClipboardData(text: inv.inviteCode));
-                              AppSnackbar.showSuccess(context, 'Copied ${inv.inviteCode} to clipboard!');
-                            },
-                          ),
-                          AppButton.text(
-                            label: 'WhatsApp',
-                            icon: Icons.share_rounded,
-                            height: 32,
-                            onPressed: () async {
-                              final msg =
-                                  'Welcome to ${state.societyName}! '
-                                  'Flat ${inv.flatNumber} is ready. '
-                                  'Sign in with your mobile ${inv.phone} or use Invite Code: ${inv.inviteCode}.';
-                              final cleanPhone = inv.phone.replaceAll(RegExp(r'\D'), '');
-                              final waPhone = cleanPhone.length == 10 ? '91$cleanPhone' : cleanPhone;
-                              final uri = Uri.parse('https://wa.me/$waPhone?text=${Uri.encodeComponent(msg)}');
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            },
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AppButton.text(
+                                label: 'Copy',
+                                icon: Icons.copy_rounded,
+                                height: 32,
+                                onPressed: () {
+                                  Clipboard.setData(ClipboardData(text: inv.inviteCode));
+                                  AppSnackbar.showSuccess(context, 'Copied ${inv.inviteCode} to clipboard!');
+                                },
+                              ),
+                              AppButton.text(
+                                label: 'WhatsApp',
+                                icon: Icons.share_rounded,
+                                height: 32,
+                                onPressed: () async {
+                                  final msg =
+                                      'Welcome to ${state.societyName}! '
+                                      'Flat ${inv.flatNumber} is ready. '
+                                      'Sign in with your mobile ${inv.phone} or use Invite Code: ${inv.inviteCode}.';
+                                  final cleanPhone = inv.phone.replaceAll(RegExp(r'\D'), '');
+                                  final waPhone = cleanPhone.length == 10 ? '91$cleanPhone' : cleanPhone;
+                                  final uri = Uri.parse('https://wa.me/$waPhone?text=${Uri.encodeComponent(msg)}');
+                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                },
+                              ),
+                            ],
                           ),
                         ],
                       ),

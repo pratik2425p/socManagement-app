@@ -17,6 +17,7 @@ audit:
 auth:
   - sendOtp:
   - verifyOtp:
+  - loginSuperAdmin:
   - signOut:
 emailIdp:
   - login:

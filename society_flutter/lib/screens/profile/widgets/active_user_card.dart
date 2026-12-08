@@ -101,19 +101,20 @@ class ActiveUserCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Flat: ${currentFlat.isNotEmpty ? currentFlat : "Office"} • ${activeUser?.phone ?? "Phone on file"}',
+                      'Flat: ${currentFlat.isNotEmpty ? currentFlat : "Office"}${activeUser?.phone != null && activeUser!.phone.isNotEmpty ? " • ${activeUser!.phone}" : ""}',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 12,
                       ),
                     ),
-                    Text(
-                      activeUser?.email ?? 'society.member@samarth.in',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.75),
-                        fontSize: 11,
+                    if (activeUser?.email != null && activeUser!.email.isNotEmpty)
+                      Text(
+                        activeUser!.email,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.75),
+                          fontSize: 11,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

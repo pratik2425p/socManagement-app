@@ -586,23 +586,22 @@
         </div>
         <div>
           <h1 class="text-xl font-bold text-slate-900">Welcome back</h1>
-          <p class="text-sm text-slate-500 mt-1">Enter your admin mobile number to sign in.</p>
+          <p class="text-sm text-slate-500 mt-1">Sign in with your Super Admin email and password.</p>
         </div>
-        <form id="signin-phone-form" onsubmit="handleSendOtp(event)" class="space-y-4">
+        <button type="button" id="btn-quick-login" onclick="quickSuperAdminLogin()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition-colors">
+          <span>⚡ Quick Login</span>
+          <span class="text-amber-700 font-normal">nikam.pratik24@gmail.com</span>
+        </button>
+        <form id="signin-admin-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
           <div>
-            <label class="label" for="signin-phone">Mobile number</label>
-            <input id="signin-phone" class="field tabular" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="9820055555" required autocomplete="tel">
+            <label class="label" for="signin-email">Email</label>
+            <input id="signin-email" class="field" type="email" placeholder="nikam.pratik24@gmail.com" required autocomplete="email">
           </div>
-          <button id="btn-send-otp" type="submit" class="btn-primary w-full py-2.5">Sign in</button>
-        </form>
-        <form id="signin-otp-form" onsubmit="handleVerifyOtp(event)" class="space-y-4 hidden">
           <div>
-            <label class="label" for="signin-otp">6-digit code</label>
-            <input id="signin-otp" class="field tracking-widest tabular" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code">
-            <p id="signin-otp-hint" class="text-xs text-slate-500 mt-1.5"></p>
+            <label class="label" for="signin-password">Password</label>
+            <input id="signin-password" class="field" type="password" placeholder="••••••" required autocomplete="current-password">
           </div>
-          <button id="btn-verify-otp" type="submit" class="btn-primary w-full py-2.5">Verify &amp; Sign in</button>
-          <button type="button" onclick="resetSignIn()" class="btn-secondary w-full">Use a different number</button>
+          <button id="btn-admin-signin" type="submit" class="btn-primary w-full py-2.5">Sign in</button>
         </form>
       </div>
     </div>

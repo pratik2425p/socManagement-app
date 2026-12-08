@@ -6,7 +6,6 @@ import '../../services/society_state.dart';
 import '../onboarding/accept_invitation_screen.dart';
 import 'widgets/active_user_card.dart';
 import 'widgets/create_user_dialog.dart';
-import 'widgets/role_selector_chips.dart';
 
 /// Opens the Clean User Profile & Roles Bottom Sheet
 void showUserManagementSheet(BuildContext context, SocietyState state) {
@@ -104,10 +103,10 @@ class _UserManagementContentState extends State<_UserManagementContent> {
         ),
         AppSpacing.vGapXl,
 
-        // 3. Registered Society Members List (Persona Switch hidden in release)
+        // 3. Registered Society Members List
         AppSectionHeader(
           title: 'Registered Society Users (${state.users.length})',
-          subtitle: kReleaseMode ? 'Directory members' : 'Tap Switch to adopt any persona (Dev only)',
+          subtitle: 'Directory members',
           trailing: IconButton(
             icon: const Icon(Icons.refresh_rounded, size: 20),
             tooltip: 'Refresh users from server',
@@ -183,20 +182,7 @@ class _UserManagementContentState extends State<_UserManagementContent> {
                   ),
                   AppSpacing.hGapSm,
                   if (isActive)
-                    const Icon(Icons.check_circle, color: AppColors.success, size: 22)
-                  else if (!kReleaseMode)
-                    AppButton.outline(
-                      label: 'Switch',
-                      height: 36,
-                      onPressed: () {
-                        state.setActiveUser(user);
-                        Navigator.pop(context);
-                        AppSnackbar.showInfo(
-                          context,
-                          'Switched persona to ${user.fullName} (${_getRoleDisplayName(user.role)})',
-                        );
-                      },
-                    ),
+                    const Icon(Icons.check_circle, color: AppColors.success, size: 22),
                 ],
               ),
             );

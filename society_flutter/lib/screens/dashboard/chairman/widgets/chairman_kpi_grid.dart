@@ -17,6 +17,16 @@ class ChairmanKpiGrid extends StatelessWidget {
     final openComplaints = state.complaints.where((c) => c.status != ComplaintStatus.resolved).length;
     final pendingVouchers = state.vouchers.where((v) => v.status == VoucherStatus.pendingApproval).length;
 
+    // Compute real 6-month collection trend from paid bills
+    final now = DateTime.now();
+    final monthlyTotals = List<double>.generate(6, (idx) {
+      final monthDate = DateTime(now.year, now.month - (5 - idx), 1);
+      return paidBills
+          .where((b) => b.dueDate.year == monthDate.year && b.dueDate.month == monthDate.month)
+          .fold<double>(0.0, (sum, b) => sum + b.amount);
+    });
+    final hasTrendData = monthlyTotals.any((v) => v > 0);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -37,7 +47,7 @@ class ChairmanKpiGrid extends StatelessWidget {
               ),
               AppMetricTile(
                 title: 'Society Flats',
-                value: '${state.flats.isNotEmpty ? state.flats.length : (state.currentSociety?.totalFlats ?? 35)}',
+                value: '${state.flats.isNotEmpty ? state.flats.length : (state.currentSociety?.totalFlats ?? 0)}',
                 subtitle: 'Active Registered Units',
                 icon: Icons.apartment_rounded,
                 accentColor: isDark ? const Color(0xFF60A5FA) : AppColors.primaryNavy,
@@ -78,10 +88,10 @@ class ChairmanKpiGrid extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
+                  const Expanded(
                     child: Text(
                       'Collections Trend (Past 6 Months)',
                       maxLines: 1,
@@ -89,16 +99,20 @@ class ChairmanKpiGrid extends StatelessWidget {
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                     ),
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
-                    '+18.4% vs last Qtr',
-                    style: TextStyle(fontSize: 11, color: AppColors.success, fontWeight: FontWeight.bold),
+                    hasTrendData ? '${paidBills.length} paid' : 'No collections yet',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: hasTrendData ? AppColors.success : AppColors.textSecondary(context),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
               AppSpacing.vGapSm,
-              const SparklineChart(
-                data: [125000, 142000, 138000, 165000, 182000, 215000],
+              SparklineChart(
+                data: monthlyTotals,
                 lineColor: AppColors.accentTeal,
                 height: 42,
               ),

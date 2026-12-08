@@ -56,7 +56,9 @@ class ResidentGreetingCard extends StatelessWidget {
                     borderRadius: AppRadii.borderSm,
                   ),
                   child: Text(
-                    'Flat ${state.currentFlat} • Wing A',
+                    state.currentFlat.isNotEmpty
+                        ? 'Flat ${state.currentFlat}'
+                        : (state.societyName.isNotEmpty ? state.societyName : 'Resident'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 11,
