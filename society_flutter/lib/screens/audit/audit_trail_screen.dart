@@ -167,23 +167,30 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.xs),
-                    decoration: BoxDecoration(
-                      color: categoryColor.withValues(alpha: 0.15),
-                      borderRadius: AppRadii.borderSm,
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.xs),
+                      decoration: BoxDecoration(
+                        color: categoryColor.withValues(alpha: 0.15),
+                        borderRadius: AppRadii.borderSm,
+                      ),
+                      child: Icon(categoryIcon, size: 16, color: categoryColor),
                     ),
-                    child: Icon(categoryIcon, size: 16, color: categoryColor),
-                  ),
-                  AppSpacing.hGapSm,
-                  Text(
-                    item.action,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                ],
+                    AppSpacing.hGapSm,
+                    Flexible(
+                      child: Text(
+                        item.action,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              AppSpacing.hGapSm,
               AppStatusChip(label: categoryText),
             ],
           ),
@@ -199,11 +206,15 @@ class _AuditTrailScreenState extends State<AuditTrailScreen> {
           AppSpacing.vGapSm,
           Row(
             children: [
-              Text(
-                'By: ${item.actorName} (${item.actorRole.name.toUpperCase()})',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Colors.grey),
+              Expanded(
+                child: Text(
+                  'By: ${item.actorName} (${item.actorRole.name.toUpperCase()})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Colors.grey),
+                ),
               ),
-              const Spacer(),
+              AppSpacing.hGapSm,
               Text(
                 '${item.timestamp.hour.toString().padLeft(2, '0')}:${item.timestamp.minute.toString().padLeft(2, '0')} • ${item.timestamp.day}/${item.timestamp.month}',
                 style: const TextStyle(fontSize: 11, color: Colors.grey),

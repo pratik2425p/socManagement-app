@@ -166,18 +166,20 @@ class _UserManagementContentState extends State<_UserManagementContent> {
                         const SizedBox(height: 2),
                         Text(
                           '${user.flatNumber != null && user.flatNumber!.isNotEmpty ? "Flat ${user.flatNumber} • " : ""}${user.phone}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
                             color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
                           ),
                         ),
+                        const SizedBox(height: 6),
+                        AppStatusChip(
+                          label: _getRoleDisplayName(user.role),
+                          variant: isActive ? AppStatusVariant.success : AppStatusVariant.neutral,
+                        ),
                       ],
                     ),
-                  ),
-                  AppSpacing.hGapSm,
-                  AppStatusChip(
-                    label: _getRoleDisplayName(user.role),
-                    variant: isActive ? AppStatusVariant.success : AppStatusVariant.neutral,
                   ),
                   AppSpacing.hGapSm,
                   if (isActive)

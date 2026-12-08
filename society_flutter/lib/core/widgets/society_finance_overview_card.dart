@@ -10,6 +10,7 @@ class SocietyFinanceOverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final totalCollected = state.bills
         .where((b) => b.status == BillStatus.paid)
         .fold<double>(0, (sum, b) => sum + b.amount + b.lateFee);
@@ -56,7 +57,11 @@ class SocietyFinanceOverviewCard extends StatelessWidget {
                         Text('Available Balance', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                         Text(
                           '₹${liveBalance.toStringAsFixed(0)}',
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryNavy),
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? const Color(0xFF60A5FA) : AppColors.primaryNavy,
+                          ),
                         ),
                       ],
                     ),

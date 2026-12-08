@@ -201,7 +201,7 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
               children: [
                 Expanded(
                   child: AppButton.primary(
-                    label: 'Add Single Invite',
+                    label: 'Add Invite',
                     icon: Icons.add_rounded,
                     onPressed: _showSingleInviteDialog,
                   ),
@@ -209,7 +209,7 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
                 AppSpacing.hGapSm,
                 Expanded(
                   child: AppButton.secondary(
-                    label: 'Test Accept Code',
+                    label: 'Test Code',
                     icon: Icons.vpn_key_rounded,
                     onPressed: () => Navigator.push(
                       context,
@@ -260,97 +260,102 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
             else
               ...filteredInvites.map((inv) {
                 final isAccepted = inv.status == 'accepted';
+                final isDark = Theme.of(context).brightness == Brightness.dark;
 
                 return AppCard(
                   margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                   borderColor: isAccepted ? AppColors.successBorder : null,
-                  color: isAccepted ? AppColors.successContainer.withValues(alpha: 0.3) : null,
-                  child: Row(
+                  color: isAccepted ? AppColors.successContainer.withValues(alpha: 0.18) : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppAvatar(
-                        name: inv.inviteeName,
-                        radius: 20,
-                        backgroundColor: isAccepted ? AppColors.success : AppColors.primaryNavy,
-                      ),
-                      AppSpacing.hGapMd,
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              inv.inviteeName,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                            ),
-                            Text(
-                              'Flat ${inv.flatNumber} • ${inv.phone}',
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
-                            ),
-                            AppSpacing.vGapXs,
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
-                                borderRadius: AppRadii.borderSm,
-                              ),
-                              child: Text(
-                                'Code: ${inv.inviteCode}',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 0.5),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      AppSpacing.hGapSm,
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                      Row(
                         children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              AppStatusChip(
-                                label: inv.occupancyType == 'committee_member'
-                                    ? 'COMMITTEE'
-                                    : inv.role.name.toUpperCase(),
-                                variant: inv.occupancyType == 'committee_member'
-                                    ? AppStatusVariant.info
-                                    : AppStatusVariant.neutral,
-                              ),
-                              AppSpacing.hGapXs,
-                              AppStatusChip(
-                                label: inv.status,
-                                variant: isAccepted ? AppStatusVariant.success : AppStatusVariant.warning,
-                              ),
-                            ],
+                          AppAvatar(
+                            name: inv.inviteeName,
+                            radius: 20,
+                            backgroundColor: isAccepted ? AppColors.success : AppColors.primaryNavy,
                           ),
-                          AppSpacing.vGapXs,
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              AppButton.text(
-                                label: 'Copy',
-                                icon: Icons.copy_rounded,
-                                height: 32,
-                                onPressed: () {
-                                  Clipboard.setData(ClipboardData(text: inv.inviteCode));
-                                  AppSnackbar.showSuccess(context, 'Copied ${inv.inviteCode} to clipboard!');
-                                },
+                          AppSpacing.hGapMd,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  inv.inviteeName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Flat ${inv.flatNumber} • ${inv.phone}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AppSpacing.hGapSm,
+                          AppStatusChip(
+                            label: inv.status,
+                            variant: isAccepted ? AppStatusVariant.success : AppStatusVariant.warning,
+                          ),
+                        ],
+                      ),
+                      AppSpacing.vGapSm,
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: isDark ? AppColors.surfaceElevatedDark : const Color(0xFFF1F5F9),
+                              borderRadius: AppRadii.borderSm,
+                            ),
+                            child: Text(
+                              'Code: ${inv.inviteCode}',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                                letterSpacing: 0.5,
+                                color: AppColors.textPrimary(context),
                               ),
-                              AppButton.text(
-                                label: 'WhatsApp',
-                                icon: Icons.share_rounded,
-                                height: 32,
-                                onPressed: () async {
-                                  final msg =
-                                      'Welcome to ${state.societyName}! '
-                                      'Flat ${inv.flatNumber} is ready. '
-                                      'Sign in with your mobile ${inv.phone} or use Invite Code: ${inv.inviteCode}.';
-                                  final cleanPhone = inv.phone.replaceAll(RegExp(r'\D'), '');
-                                  final waPhone = cleanPhone.length == 10 ? '91$cleanPhone' : cleanPhone;
-                                  final uri = Uri.parse('https://wa.me/$waPhone?text=${Uri.encodeComponent(msg)}');
-                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                },
-                              ),
-                            ],
+                            ),
+                          ),
+                          AppSpacing.hGapXs,
+                          AppStatusChip(
+                            label: inv.occupancyType == 'committee_member'
+                                ? 'COMMITTEE'
+                                : inv.role.name.toUpperCase(),
+                            variant: inv.occupancyType == 'committee_member'
+                                ? AppStatusVariant.info
+                                : AppStatusVariant.neutral,
+                          ),
+                          const Spacer(),
+                          AppButton.text(
+                            label: 'Copy',
+                            icon: Icons.copy_rounded,
+                            height: 32,
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: inv.inviteCode));
+                              AppSnackbar.showSuccess(context, 'Copied ${inv.inviteCode} to clipboard!');
+                            },
+                          ),
+                          AppButton.text(
+                            label: 'WhatsApp',
+                            icon: Icons.share_rounded,
+                            height: 32,
+                            onPressed: () async {
+                              final msg =
+                                  'Welcome to ${state.societyName}! '
+                                  'Flat ${inv.flatNumber} is ready. '
+                                  'Sign in with your mobile ${inv.phone} or use Invite Code: ${inv.inviteCode}.';
+                              final cleanPhone = inv.phone.replaceAll(RegExp(r'\D'), '');
+                              final waPhone = cleanPhone.length == 10 ? '91$cleanPhone' : cleanPhone;
+                              final uri = Uri.parse('https://wa.me/$waPhone?text=${Uri.encodeComponent(msg)}');
+                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            },
                           ),
                         ],
                       ),
