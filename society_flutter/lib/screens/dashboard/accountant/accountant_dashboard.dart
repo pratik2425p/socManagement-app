@@ -3,6 +3,7 @@ import '../../../../core/core.dart';
 import '../../../../services/society_state.dart';
 import 'widgets/accountant_approved_vouchers.dart';
 import 'widgets/accountant_balance_summary.dart';
+import 'widgets/accountant_billing_and_upi_section.dart';
 import 'widgets/accountant_general_ledger_view.dart';
 
 /// Accountant home: balances and approved vouchers waiting to be posted.
@@ -24,6 +25,8 @@ class AccountantDashboard extends StatelessWidget {
               const AppSectionHeader(title: 'Balances', padding: EdgeInsets.zero),
               AppSpacing.vGapSm,
               AccountantBalanceSummary(state: state),
+              AppSpacing.vGapXl,
+              AccountantBillingAndUpiSection(state: state),
               AppSpacing.vGapXl,
               const AppSectionHeader(
                 title: 'Ready to post',

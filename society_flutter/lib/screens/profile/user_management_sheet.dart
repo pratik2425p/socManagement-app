@@ -79,14 +79,8 @@ class _UserManagementContentState extends State<_UserManagementContent> {
         ),
         AppSpacing.vGapXl,
 
-        // 2. Dev-Only Persona Switcher (Hidden in Release Builds)
+        // 2. Dev-Only User Management (Hidden in Release Builds)
         if (!kReleaseMode) ...[
-          RoleSelectorChips(
-            selectedRole: state.currentRole,
-            onRoleSelected: (role) => state.setRole(role),
-          ),
-          AppSpacing.vGapXl,
-
           AppButton.secondary(
             label: 'Add user',
             icon: Icons.person_add_alt_1_rounded,

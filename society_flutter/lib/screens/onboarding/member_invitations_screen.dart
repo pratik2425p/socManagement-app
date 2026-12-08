@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:society_client/society_client.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/core.dart';
 import '../../services/society_state.dart';
 import 'accept_invitation_screen.dart';
@@ -131,6 +132,8 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
     final filteredInvites = allInvites.where((i) {
       if (_filter == 'Pending') return i.status == 'pending';
       if (_filter == 'Accepted') return i.status == 'accepted';
+      if (_filter == 'Committee') return i.occupancyType == 'committee_member' || i.role == UserRole.chairman;
+      if (_filter == 'Staff') return i.role == UserRole.guard || i.role == UserRole.accountant;
       return true;
     }).toList();
 
@@ -219,28 +222,31 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
             AppSpacing.vGapLg,
 
             // Filter Chips Bar
-            Row(
-              children: [
-                const Text('Filter: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                AppSpacing.hGapSm,
-                ...['All', 'Pending', 'Accepted'].map((f) {
-                  final isSelected = _filter == f;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(f),
-                      selected: isSelected,
-                      selectedColor: AppColors.primaryContainer,
-                      labelStyle: TextStyle(
-                        color: isSelected ? AppColors.primaryNavy : AppColors.textSecondary(context),
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        fontSize: 12,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text('Filter: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  AppSpacing.hGapSm,
+                  ...['All', 'Pending', 'Accepted', 'Committee', 'Staff'].map((f) {
+                    final isSelected = _filter == f;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(f),
+                        selected: isSelected,
+                        selectedColor: AppColors.primaryContainer,
+                        labelStyle: TextStyle(
+                          color: isSelected ? AppColors.primaryNavy : AppColors.textSecondary(context),
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          fontSize: 12,
+                        ),
+                        onSelected: (_) => setState(() => _filter = f),
                       ),
-                      onSelected: (_) => setState(() => _filter = f),
-                    ),
-                  );
-                }),
-              ],
+                    );
+                  }),
+                ],
+              ),
             ),
             AppSpacing.vGapMd,
 
@@ -298,19 +304,53 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          AppStatusChip(
-                            label: inv.status,
-                            variant: isAccepted ? AppStatusVariant.success : AppStatusVariant.warning,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AppStatusChip(
+                                label: inv.occupancyType == 'committee_member'
+                                    ? 'COMMITTEE'
+                                    : inv.role.name.toUpperCase(),
+                                variant: inv.occupancyType == 'committee_member'
+                                    ? AppStatusVariant.info
+                                    : AppStatusVariant.neutral,
+                              ),
+                              AppSpacing.hGapXs,
+                              AppStatusChip(
+                                label: inv.status,
+                                variant: isAccepted ? AppStatusVariant.success : AppStatusVariant.warning,
+                              ),
+                            ],
                           ),
                           AppSpacing.vGapXs,
-                          AppButton.text(
-                            label: 'Copy Code',
-                            icon: Icons.copy_rounded,
-                            height: 32,
-                            onPressed: () {
-                              Clipboard.setData(ClipboardData(text: inv.inviteCode));
-                              AppSnackbar.showSuccess(context, 'Copied ${inv.inviteCode} to clipboard!');
-                            },
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AppButton.text(
+                                label: 'Copy',
+                                icon: Icons.copy_rounded,
+                                height: 32,
+                                onPressed: () {
+                                  Clipboard.setData(ClipboardData(text: inv.inviteCode));
+                                  AppSnackbar.showSuccess(context, 'Copied ${inv.inviteCode} to clipboard!');
+                                },
+                              ),
+                              AppButton.text(
+                                label: 'WhatsApp',
+                                icon: Icons.share_rounded,
+                                height: 32,
+                                onPressed: () async {
+                                  final msg =
+                                      'Welcome to ${state.societyName}! '
+                                      'Flat ${inv.flatNumber} is ready. '
+                                      'Sign in with your mobile ${inv.phone} or use Invite Code: ${inv.inviteCode}.';
+                                  final cleanPhone = inv.phone.replaceAll(RegExp(r'\D'), '');
+                                  final waPhone = cleanPhone.length == 10 ? '91$cleanPhone' : cleanPhone;
+                                  final uri = Uri.parse('https://wa.me/$waPhone?text=${Uri.encodeComponent(msg)}');
+                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                },
+                              ),
+                            ],
                           ),
                         ],
                       ),

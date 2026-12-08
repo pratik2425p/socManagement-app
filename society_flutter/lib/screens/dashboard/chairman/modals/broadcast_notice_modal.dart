@@ -25,6 +25,9 @@ class _BroadcastNoticeContentState extends State<_BroadcastNoticeContent> {
   final _contentController = TextEditingController();
   String _category = 'General Circular';
   String _priority = 'Standard';
+  bool _targetSpecificFlats = false;
+  final Set<String> _selectedFlats = {};
+  final _manualFlatsCtrl = TextEditingController();
   bool _isPublishing = false;
 
   final _categories = ['General Circular', 'Water & Maintenance', 'Security & Gate', 'AGM / Meeting', 'Emergency'];
@@ -34,23 +37,48 @@ class _BroadcastNoticeContentState extends State<_BroadcastNoticeContent> {
   void dispose() {
     _titleController.dispose();
     _contentController.dispose();
+    _manualFlatsCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final targets = <String>{..._selectedFlats};
+    if (_manualFlatsCtrl.text.trim().isNotEmpty) {
+      targets.addAll(
+        _manualFlatsCtrl.text
+            .split(',')
+            .map((e) => e.trim().toUpperCase())
+            .where((e) => e.isNotEmpty),
+      );
+    }
+    if (_targetSpecificFlats && targets.isEmpty) {
+      AppSnackbar.showError(context, 'Select or enter at least one flat number.');
+      return;
+    }
+
     setState(() => _isPublishing = true);
+
+    final rawContent = _contentController.text.trim();
+    final finalContent = _targetSpecificFlats
+        ? '[FLATS: ${targets.join(', ')}]\n$rawContent'
+        : rawContent;
 
     await widget.state.publishNotice(
       title: _titleController.text.trim(),
-      content: _contentController.text.trim(),
+      content: finalContent,
       category: _category,
       priority: _priority,
     );
 
     if (mounted) {
       Navigator.pop(context);
-      AppSnackbar.showSuccess(context, 'Notice broadcasted to all residents!');
+      AppSnackbar.showSuccess(
+        context,
+        _targetSpecificFlats
+            ? 'Notice sent to ${targets.join(', ')}!'
+            : 'Notice broadcasted to all residents!',
+      );
     }
   }
 
@@ -107,6 +135,46 @@ class _BroadcastNoticeContentState extends State<_BroadcastNoticeContent> {
               );
             }).toList(),
           ),
+          AppSpacing.vGapLg,
+
+          const Text('Recipients *', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+          AppSpacing.vGapSm,
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('All Residents')),
+              ButtonSegment(value: true, label: Text('Single / Multiple Flats')),
+            ],
+            selected: {_targetSpecificFlats},
+            onSelectionChanged: (s) => setState(() => _targetSpecificFlats = s.first),
+          ),
+          if (_targetSpecificFlats) ...[
+            AppSpacing.vGapSm,
+            if (widget.state.flats.isNotEmpty)
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: widget.state.flats.take(24).map((f) {
+                  final sel = _selectedFlats.contains(f.flatNumber);
+                  return FilterChip(
+                    label: Text(f.flatNumber, style: const TextStyle(fontSize: 11)),
+                    selected: sel,
+                    onSelected: (v) => setState(() {
+                      if (v) {
+                        _selectedFlats.add(f.flatNumber);
+                      } else {
+                        _selectedFlats.remove(f.flatNumber);
+                      }
+                    }),
+                  );
+                }).toList(),
+              ),
+            AppSpacing.vGapSm,
+            AppTextField(
+              controller: _manualFlatsCtrl,
+              label: 'Or Enter Flat Numbers (comma separated)',
+              hint: 'e.g. A-101, B-202',
+            ),
+          ],
           AppSpacing.vGapLg,
 
           AppTextField(

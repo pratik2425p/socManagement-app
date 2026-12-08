@@ -36,6 +36,7 @@ void main() async {
       dataSource: ServerDataSource(client),
       client: client,
     );
+    await globalSocietyState.restoreWebSession();
   }
 
   realtimeService = RealtimeService(
@@ -49,20 +50,37 @@ void main() async {
 class SocietyApp extends StatelessWidget {
   const SocietyApp({super.key});
 
+  ThemeData _themed(ThemeData base, Color? brand) {
+    if (brand == null) return base;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(primary: brand),
+      appBarTheme: base.appBarTheme.copyWith(backgroundColor: brand),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      scrollBehavior: const AppScrollBehavior(),
-      navigatorKey: NavigationService.navigatorKey,
-      title: 'Society Management SaaS',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-      home: HomeScreen(state: globalSocietyState),
-      routes: {
-        '/documents': (ctx) => DocumentVaultScreen(state: globalSocietyState),
-        '/polling': (ctx) => PollingScreen(state: globalSocietyState),
+    return ListenableBuilder(
+      listenable: globalSocietyState,
+      builder: (context, _) {
+        final brand = globalSocietyState.brandColor;
+        final title = globalSocietyState.societyName.isNotEmpty
+            ? globalSocietyState.societyName
+            : 'testsoc';
+        return MaterialApp(
+          scrollBehavior: const AppScrollBehavior(),
+          navigatorKey: NavigationService.navigatorKey,
+          title: title,
+          debugShowCheckedModeBanner: false,
+          theme: _themed(AppTheme.lightTheme, brand),
+          darkTheme: _themed(AppTheme.darkTheme, brand),
+          themeMode: ThemeMode.system,
+          home: HomeScreen(state: globalSocietyState),
+          routes: {
+            '/documents': (ctx) => DocumentVaultScreen(state: globalSocietyState),
+            '/polling': (ctx) => PollingScreen(state: globalSocietyState),
+          },
+        );
       },
     );
   }

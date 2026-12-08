@@ -39,10 +39,14 @@ class AuditEndpoint extends Endpoint {
     required String description,
   }) async {
     final auth = await AuthContext.require(session);
+    var targetSocietyId = auth.societyId;
+    if (auth.role == UserRole.admin && target.startsWith('society_')) {
+      targetSocietyId = int.tryParse(target.replaceFirst('society_', '')) ?? auth.societyId;
+    }
 
     return await AuditService.record(
       session,
-      societyId: auth.societyId,
+      societyId: targetSocietyId,
       category: category,
       action: action,
       actorId: auth.userId,

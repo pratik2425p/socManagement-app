@@ -93,6 +93,8 @@ class ResidentDashboard extends StatelessWidget {
 
             // 4b. Dynamic Gate Pass (QR)
             ResidentGatePassCard(state: state),
+            AppSpacing.vGapLg,
+            SocietyFinanceOverviewCard(state: state),
             AppSpacing.vGapXl,
 
             // 5. Quick Actions 2x3 Grid
@@ -159,50 +161,62 @@ class ResidentDashboard extends StatelessWidget {
             // 7. Society Circulars & Notices
             const AppSectionHeader(title: 'Notices'),
             AppSpacing.vGapSm,
-            if (state.notices.isEmpty)
-              const AppEmptyState(
-                icon: Icons.notifications_none_rounded,
-                title: 'No notices',
-                message: 'Notices from the committee will show up here.',
-              )
-            else
-              ...state.notices.take(3).map((notice) {
-                final isUrgent = notice.priority.toLowerCase() == 'urgent';
-                return AppCard(
-                  margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  borderColor: isUrgent ? AppColors.warningBorder : null,
-                  color: isUrgent ? AppColors.warningContainer : null,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              notice.title,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (isUrgent) const AppStatusChip.warning(label: 'Urgent'),
-                        ],
-                      ),
-                      AppSpacing.vGapXs,
-                      Text(
-                        notice.content,
-                        style: const TextStyle(fontSize: 12, height: 1.4),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${notice.postedByName} · ${notice.postedAt.day}/${notice.postedAt.month}/${notice.postedAt.year}',
-                        style: const TextStyle(fontSize: 10, color: Colors.grey),
-                      ),
-                    ],
-                  ),
+            Builder(builder: (context) {
+              final visibleNotices = state.notices.where((n) {
+                final match = RegExp(r'^\[FLATS:\s*([^\]]+)\]').firstMatch(n.content);
+                if (match == null) return true;
+                final flats = match.group(1)!.split(',').map((e) => e.trim().toUpperCase()).toSet();
+                return flats.contains(state.currentFlat.toUpperCase());
+              }).toList();
+
+              if (visibleNotices.isEmpty) {
+                return const AppEmptyState(
+                  icon: Icons.notifications_none_rounded,
+                  title: 'No notices',
+                  message: 'Notices from the committee will show up here.',
                 );
-              }),
+              }
+              return Column(
+                children: visibleNotices.take(4).map((notice) {
+                  final isUrgent = notice.priority.toLowerCase() == 'urgent';
+                  final cleanBody = notice.content.replaceFirst(RegExp(r'^\[FLATS:\s*[^\]]+\]\s*'), '');
+                  return AppCard(
+                    margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    borderColor: isUrgent ? AppColors.warningBorder : null,
+                    color: isUrgent ? AppColors.warningContainer : null,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                notice.title,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (isUrgent) const AppStatusChip.warning(label: 'Urgent'),
+                          ],
+                        ),
+                        AppSpacing.vGapXs,
+                        Text(
+                          cleanBody,
+                          style: const TextStyle(fontSize: 12, height: 1.4),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${notice.postedByName} · ${notice.postedAt.day}/${notice.postedAt.month}/${notice.postedAt.year}',
+                          style: const TextStyle(fontSize: 10, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              );
+            }),
             AppSpacing.vGapXl,
 
             // 8. My Raised Complaints
@@ -247,12 +261,13 @@ class ResidentDashboard extends StatelessWidget {
             AppSpacing.vGapXl,
 
             // 9. Emergency SOS Trigger Button
-            AppButton.destructive(
-              label: 'Emergency SOS',
-              icon: Icons.emergency_rounded,
-              isFullWidth: true,
-              onPressed: () => showEmergencySosModal(context, state),
-            ),
+            if (state.isModuleEnabled('sos'))
+              AppButton.destructive(
+                label: 'Emergency SOS',
+                icon: Icons.emergency_rounded,
+                isFullWidth: true,
+                onPressed: () => showEmergencySosModal(context, state),
+              ),
             AppSpacing.vGapXxl,
           ],
         ),

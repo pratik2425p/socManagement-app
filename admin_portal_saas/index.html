@@ -17,21 +17,25 @@
       theme: {
         extend: {
           colors: {
-            brand: { 50: '#eef2ff', 100: '#e0e7ff', 600: '#4f46e5', 700: '#4338ca' },
+            brand: { 50: '#fffbeb', 100: '#fef3c7', 500: '#f59e0b', 600: '#111827', 700: '#030712' },
+            accent: { amber: '#f59e0b', violet: '#7c69ef', coral: '#ef4444' }
           }
         }
       }
     }
   </script>
 </head>
-<body class="bg-slate-50 text-slate-900 flex h-screen overflow-hidden antialiased">
+<body class="bg-[#F8F9FB] text-slate-900 flex h-screen overflow-hidden antialiased">
 
   <div id="mobile-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/40 z-40 hidden lg:hidden"></div>
 
   <!-- Sidebar -->
   <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 w-60 bg-white border-r border-slate-200 flex flex-col flex-shrink-0 z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
-    <div class="h-14 flex items-center justify-between px-5 border-b border-slate-200">
-      <span class="text-[15px] font-semibold tracking-tight">SocietyOS <span class="text-slate-400 font-normal">Admin</span></span>
+    <div class="h-16 flex items-center justify-between px-5 border-b border-slate-100">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-xl bg-amber-500 text-white font-bold text-sm flex items-center justify-center shadow-sm">S</span>
+        <span class="text-[15px] font-bold tracking-tight text-slate-900">SocietyOS <span class="text-slate-400 font-normal">Admin</span></span>
+      </div>
       <button onclick="toggleMobileSidebar()" class="lg:hidden p-1 text-slate-500 hover:text-slate-900" aria-label="Close menu">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
@@ -50,6 +54,26 @@
       <button onclick="switchTab('billing')" id="nav-billing" class="nav-item">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h2m-4 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
         <span>Billing</span>
+      </button>
+      <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-item">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+        <span>Analytics</span>
+      </button>
+      <button onclick="switchTab('modules')" id="nav-modules" class="nav-item">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+        <span>Modules</span>
+      </button>
+      <button onclick="switchTab('announcements')" id="nav-announcements" class="nav-item">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
+        <span>Announcements</span>
+      </button>
+      <button onclick="switchTab('support')" id="nav-support" class="nav-item">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+        <span>Support</span>
+      </button>
+      <button onclick="switchTab('audit')" id="nav-audit" class="nav-item">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+        <span>Audit Log</span>
       </button>
     </nav>
 
@@ -82,28 +106,108 @@
     <main class="flex-1 overflow-y-auto p-4 sm:p-8">
 
       <!-- Overview -->
-      <section id="view-overview" class="max-w-5xl mx-auto space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="card p-5">
-            <p class="text-sm text-slate-500">Societies</p>
-            <p id="kpi-societies" class="text-2xl font-semibold mt-1 tabular">0</p>
+      <section id="view-overview" class="max-w-6xl mx-auto grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-2 space-y-6">
+          <!-- Featured Hero Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-amber-500 text-white p-5 flex flex-col justify-between min-h-[144px] shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium uppercase tracking-wider text-amber-100">Monthly Revenue</span>
+                <button onclick="switchTab('analytics')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors" title="View Analytics">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2z"></path></svg>
+                </button>
+              </div>
+              <div>
+                <p id="kpi-mrr" class="text-3xl font-bold tabular tracking-tight">₹0</p>
+                <p class="text-xs text-amber-100 mt-1">Recurring SaaS billing across active societies</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-[#7C69EF] text-white p-5 flex flex-col justify-between min-h-[144px] shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium uppercase tracking-wider text-indigo-100">Active Societies</span>
+                <button onclick="switchTab('add-society')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors" title="Add Society">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                </button>
+              </div>
+              <div class="flex items-end justify-between">
+                <div>
+                  <p id="kpi-societies" class="text-3xl font-bold tabular tracking-tight">0</p>
+                  <p class="text-xs text-indigo-100 mt-1">Onboarded housing societies</p>
+                </div>
+                <div class="text-right">
+                  <p id="kpi-flats" class="text-xl font-semibold tabular">0</p>
+                  <p class="text-[11px] text-indigo-100">Total flats</p>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="card p-5">
-            <p class="text-sm text-slate-500">Flats</p>
-            <p id="kpi-flats" class="text-2xl font-semibold mt-1 tabular">0</p>
+
+          <!-- Quick Actions Row -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <button onclick="switchTab('add-society')" class="card p-4 text-left hover:border-amber-400 transition-colors">
+              <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2.5 font-semibold text-sm">+</span>
+              <p class="text-xs font-semibold text-slate-900">Onboard</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">New society</p>
+            </button>
+            <button onclick="switchTab('modules')" class="card p-4 text-left hover:border-violet-400 transition-colors">
+              <span class="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-2.5 font-semibold text-sm">M</span>
+              <p class="text-xs font-semibold text-slate-900">Modules</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Per-flat pricing</p>
+            </button>
+            <button onclick="switchTab('announcements')" class="card p-4 text-left hover:border-sky-400 transition-colors">
+              <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-2.5 font-semibold text-sm">B</span>
+              <p class="text-xs font-semibold text-slate-900">Broadcast</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Send notice</p>
+            </button>
+            <button onclick="switchTab('support')" class="card p-4 text-left hover:border-rose-400 transition-colors">
+              <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-2.5 font-semibold text-sm">S</span>
+              <p class="text-xs font-semibold text-slate-900">Support</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">View tickets</p>
+            </button>
           </div>
-          <div class="card p-5">
-            <p class="text-sm text-slate-500">Monthly revenue</p>
-            <p id="kpi-mrr" class="text-2xl font-semibold mt-1 tabular">₹0</p>
+
+          <!-- Recently Added -->
+          <div class="card overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              <h2 class="text-sm font-semibold text-slate-900">Recently added societies</h2>
+              <button onclick="switchTab('societies')" class="text-xs text-slate-600 hover:text-slate-900 font-medium">See all →</button>
+            </div>
+            <div id="overview-recent" class="divide-y divide-slate-100"></div>
           </div>
         </div>
 
-        <div class="card">
-          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-            <h2 class="text-sm font-semibold">Recently added</h2>
-            <button onclick="switchTab('societies')" class="text-sm text-brand-600 hover:text-brand-700 font-medium">See all</button>
+        <!-- Right Insights Panel -->
+        <div class="space-y-6">
+          <div class="card p-5 space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-slate-900">Platform Health</p>
+                <p class="text-[11px] text-slate-500">Live server &amp; billing status</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700">Live</span>
+            </div>
+
+            <div class="flex justify-center py-2">
+              <div class="relative w-32 h-32 flex items-center justify-center">
+                <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#F1F5F9" stroke-width="12"/>
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#F59E0B" stroke-width="12" stroke-dasharray="314" stroke-dashoffset="0" stroke-linecap="round"/>
+                </svg>
+                <div class="absolute text-center">
+                  <span class="text-xl font-bold text-slate-900 tabular">100%</span>
+                  <p class="text-[10px] text-slate-400">Uptime</p>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="switchTab('analytics')" class="btn-primary w-full text-xs">Open Full Analytics</button>
           </div>
-          <div id="overview-recent" class="divide-y divide-slate-100"></div>
+
+          <div class="card p-5 space-y-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Quick Tip</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Use <strong>Modules</strong> to create per-flat add-ons, then customize each society's plan inside <strong>Societies → Manage</strong>.</p>
+          </div>
         </div>
       </section>
 
@@ -133,6 +237,35 @@
         <form id="onboard-form" onsubmit="handleOnboardSubmit(event)" class="card p-6 space-y-8">
 
           <fieldset class="space-y-4">
+            <legend class="text-sm font-semibold mb-1">App Branding (White-Label)</legend>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="brandColor" class="label">Primary Color</label>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="brandColor" value="#F59E0B" oninput="document.getElementById('brandColorHex').value=this.value" class="h-10 w-12 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white" />
+                  <input type="text" id="brandColorHex" value="#F59E0B" oninput="document.getElementById('brandColor').value=this.value" class="field tabular uppercase" maxlength="7" />
+                </div>
+              </div>
+              <div>
+                <label for="secondaryColor" class="label">Secondary Color</label>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="secondaryColor" value="#111827" oninput="document.getElementById('secondaryColorHex').value=this.value" class="h-10 w-12 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white" />
+                  <input type="text" id="secondaryColorHex" value="#111827" oninput="document.getElementById('secondaryColor').value=this.value" class="field tabular uppercase" maxlength="7" />
+                </div>
+              </div>
+              <div>
+                <label for="logoFile" class="label">Society Logo File</label>
+                <input type="file" id="logoFile" accept="image/*" class="field text-xs file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700" />
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="space-y-3">
+            <legend class="text-sm font-semibold mb-1">Select Modules (Custom Per-Flat Plan)</legend>
+            <div id="onboard-modules-picker" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </fieldset>
+
+          <fieldset class="space-y-4">
             <legend class="text-sm font-semibold mb-1">Society details</legend>
             <div>
               <label for="regNumber" class="label">Registration number</label>
@@ -145,7 +278,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label for="totalFlats" class="label">Number of flats</label>
-                <input type="number" id="totalFlats" required min="1" placeholder="80" class="field" />
+                <input type="number" id="totalFlats" required min="1" placeholder="80" oninput="recalcOnboardPlan()" class="field" />
               </div>
               <div>
                 <label for="pincode" class="label">Pincode</label>
@@ -160,34 +293,6 @@
               <label for="city" class="label">City</label>
               <input type="text" id="city" required placeholder="Pune" class="field" />
             </div>
-          </fieldset>
-
-          <fieldset class="space-y-3">
-            <legend class="text-sm font-semibold mb-1">Plan</legend>
-            <label class="plan-option">
-              <input type="radio" name="planTier" value="starter" onchange="updatePlanSummary()">
-              <span class="flex-1">
-                <span class="block text-sm font-medium">Starter</span>
-                <span class="block text-xs text-slate-500">Up to 50 flats. Maintenance and gate entry.</span>
-              </span>
-              <span class="text-sm tabular">₹2,500/mo</span>
-            </label>
-            <label class="plan-option">
-              <input type="radio" name="planTier" value="pro" checked onchange="updatePlanSummary()">
-              <span class="flex-1">
-                <span class="block text-sm font-medium">Pro</span>
-                <span class="block text-xs text-slate-500">Up to 200 flats. Adds accounting, polls and documents.</span>
-              </span>
-              <span class="text-sm tabular">₹5,000/mo</span>
-            </label>
-            <label class="plan-option">
-              <input type="radio" name="planTier" value="enterprise" onchange="updatePlanSummary()">
-              <span class="flex-1">
-                <span class="block text-sm font-medium">Enterprise</span>
-                <span class="block text-xs text-slate-500">Unlimited flats. Multiple gates and campuses.</span>
-              </span>
-              <span class="text-sm tabular">₹12,000/mo</span>
-            </label>
           </fieldset>
 
           <fieldset class="space-y-4">
@@ -214,7 +319,7 @@
           </fieldset>
 
           <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-200">
-            <p class="text-sm text-slate-500 pt-4">Billed <span id="plan-summary" class="font-medium text-slate-900 tabular">₹5,000</span> per month</p>
+            <p class="text-sm text-slate-500 pt-4">Total Payable / Month: <span id="plan-summary" class="font-semibold text-slate-900 tabular">0 modules · ₹0/flat · ₹0 / month</span></p>
             <div class="flex gap-2 pt-4">
               <button type="button" onclick="switchTab('societies')" class="btn-secondary">Cancel</button>
               <button type="submit" id="btn-submit" class="btn-primary">Add society</button>
@@ -223,34 +328,283 @@
         </form>
       </section>
 
+      <!-- Analytics -->
+      <section id="tab-analytics" class="tab-view hidden max-w-5xl space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-medium text-slate-900">Revenue &amp; Growth</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Monthly recurring revenue, plan distribution, and exportable reports.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportSocietiesCsv()" class="btn-secondary text-xs">Export Societies CSV</button>
+            <button onclick="exportBillingCsv()" class="btn-secondary text-xs">Export Billing CSV</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card p-5 lg:col-span-2">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-medium text-slate-900">MRR Growth (Last 6 Months)</h3>
+              <span id="analytics-mrr-growth" class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded tabular">+0%</span>
+            </div>
+            <div id="analytics-mrr-chart" class="h-52 w-full"></div>
+          </div>
+          <div class="card p-5 space-y-4">
+            <h3 class="text-sm font-medium text-slate-900">Plan Distribution</h3>
+            <div id="analytics-plan-breakdown" class="space-y-3 text-sm"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modules Catalog -->
+      <section id="tab-modules" class="tab-view hidden max-w-4xl space-y-6">
+        <div class="card p-5 space-y-4">
+          <h2 class="text-sm font-semibold text-slate-900">Create New Module</h2>
+          <form onsubmit="createNewModule(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div class="sm:col-span-2">
+              <label class="label" for="new-mod-name">Module Name</label>
+              <input id="new-mod-name" class="field" type="text" placeholder="e.g. EV Charging Billing" required>
+            </div>
+            <div>
+              <label class="label" for="new-mod-price">₹ / flat / mo</label>
+              <input id="new-mod-price" class="field tabular" type="number" min="1" placeholder="5" required>
+            </div>
+            <div class="sm:col-span-3 flex justify-end">
+              <button type="submit" class="btn-primary text-xs">Add Module</button>
+            </div>
+          </form>
+        </div>
+        <div class="card divide-y divide-slate-100" id="modules-catalog-list"></div>
+      </section>
+
+      <!-- Announcements -->
+      <section id="tab-announcements" class="tab-view hidden max-w-4xl space-y-6">
+        <div class="card p-5 space-y-4">
+          <h2 class="text-sm font-semibold text-slate-900">Broadcast Announcement</h2>
+          <form onsubmit="sendAnnouncement(event)" class="space-y-3">
+            <div>
+              <label class="label">Recipients</label>
+              <div class="flex items-center gap-4 text-xs mb-2">
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="ann-target" value="all" checked onchange="toggleAnnTargets()" class="accent-slate-900">
+                  <span>All Societies</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="ann-target" value="selected" onchange="toggleAnnTargets()" class="accent-slate-900">
+                  <span>Select One or Multiple</span>
+                </label>
+              </div>
+              <div id="ann-society-picker" class="hidden max-h-32 overflow-y-auto p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 text-xs"></div>
+            </div>
+            <div>
+              <label class="label" for="ann-title">Title</label>
+              <input id="ann-title" class="field" type="text" placeholder="e.g. Scheduled maintenance tonight" required>
+            </div>
+            <div>
+              <label class="label" for="ann-body">Message</label>
+              <textarea id="ann-body" class="field" rows="3" placeholder="Message for all society chairmen &amp; admins..." required></textarea>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="btn-primary text-xs">Send Broadcast</button>
+            </div>
+          </form>
+        </div>
+        <div class="card divide-y divide-slate-100" id="announcements-list"></div>
+      </section>
+
+      <!-- Support -->
+      <section id="tab-support" class="tab-view hidden max-w-4xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900">Support Tickets</h2>
+          <button onclick="openNewTicketPrompt()" class="btn-secondary text-xs">Log Ticket</button>
+        </div>
+        <div class="card divide-y divide-slate-100" id="support-list"></div>
+      </section>
+
+      <!-- Audit Log -->
+      <section id="tab-audit" class="tab-view hidden max-w-4xl space-y-4">
+        <h2 class="text-sm font-semibold text-slate-900">Platform Audit Log</h2>
+        <div class="card divide-y divide-slate-100" id="audit-list"></div>
+      </section>
+
     </main>
   </div>
 
   <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Sign in -->
-  <div id="signin-screen" class="fixed inset-0 bg-slate-50 z-50 hidden items-center justify-center p-4">
-    <div class="card w-full max-w-sm p-6 space-y-5">
-      <div>
-        <h1 class="text-lg font-semibold">SocietyOS Admin</h1>
-        <p class="text-sm text-slate-500 mt-1">Sign in with your admin mobile number.</p>
+  <!-- Society Management Slide-over Drawer -->
+  <div id="society-drawer-backdrop" onclick="closeSocietyDrawer()" class="fixed inset-0 bg-slate-900/30 z-50 hidden"></div>
+  <aside id="society-drawer" class="fixed inset-y-0 right-0 w-full max-w-lg bg-white border-l border-slate-200 shadow-2xl z-50 hidden flex-col">
+    <div class="h-14 px-6 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+      <div class="min-w-0">
+        <h2 id="drawer-society-title" class="text-base font-semibold truncate">Society</h2>
+        <p id="drawer-society-sub" class="text-xs text-slate-500 truncate"></p>
       </div>
-      <form id="signin-phone-form" onsubmit="handleSendOtp(event)" class="space-y-4">
-        <div>
-          <label class="label" for="signin-phone">Mobile number</label>
-          <input id="signin-phone" class="field" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required autocomplete="tel">
+      <button onclick="closeSocietyDrawer()" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-md hover:bg-slate-100" aria-label="Close drawer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div class="px-6 border-b border-slate-200 flex gap-6 text-sm flex-shrink-0">
+      <button onclick="switchDrawerTab('details')" id="dtab-details" class="dtab-btn active">Details</button>
+      <button onclick="switchDrawerTab('plan')" id="dtab-plan" class="dtab-btn">Plan</button>
+      <button onclick="switchDrawerTab('invoices')" id="dtab-invoices" class="dtab-btn">Invoices</button>
+      <button onclick="switchDrawerTab('admins')" id="dtab-admins" class="dtab-btn">Admins &amp; Logs</button>
+      <button onclick="switchDrawerTab('modules')" id="dtab-modules" class="dtab-btn">Modules</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-6 space-y-5">
+      <!-- Details Tab -->
+      <div id="dpanel-details" class="dpanel space-y-4">
+        <div class="flex items-center justify-between p-3.5 rounded-md border border-slate-200 bg-slate-50">
+          <div>
+            <p class="text-xs text-slate-500">Account Status</p>
+            <p id="drawer-status-label" class="text-sm font-medium mt-0.5">Active</p>
+          </div>
+          <button id="drawer-toggle-status-btn" onclick="toggleSocietyStatus()" class="btn-secondary text-xs">Suspend</button>
         </div>
-        <button id="btn-send-otp" type="submit" class="btn-primary w-full">Send code</button>
-      </form>
-      <form id="signin-otp-form" onsubmit="handleVerifyOtp(event)" class="space-y-4 hidden">
-        <div>
-          <label class="label" for="signin-otp">6-digit code</label>
-          <input id="signin-otp" class="field tracking-widest" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code">
-          <p id="signin-otp-hint" class="text-xs text-slate-500 mt-1.5"></p>
+
+        <form id="drawer-edit-form" onsubmit="saveSocietyDetails(event)" class="space-y-3">
+          <div>
+            <label class="label" for="edit-soc-name">Society Name</label>
+            <input id="edit-soc-name" class="field" type="text" required>
+          </div>
+          <div>
+            <label class="label" for="edit-soc-reg">Registration No.</label>
+            <input id="edit-soc-reg" class="field" type="text">
+          </div>
+          <div>
+            <label class="label" for="edit-soc-email">Contact Email</label>
+            <input id="edit-soc-email" class="field" type="email">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="label" for="edit-soc-color">Brand Color</label>
+              <input id="edit-soc-color" type="color" value="#F59E0B" oninput="updateDrawerBrandPreview()" class="h-10 w-full rounded-xl border border-slate-200 cursor-pointer p-1 bg-white">
+            </div>
+            <div>
+              <label class="label" for="edit-soc-logo">Logo URL</label>
+              <input id="edit-soc-logo" class="field" type="url" placeholder="https://..." oninput="updateDrawerBrandPreview()">
+            </div>
+          </div>
+          <div id="drawer-brand-preview" class="p-3 rounded-xl text-white flex items-center gap-3 text-sm font-semibold" style="background:#F59E0B">
+            <span class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center text-xs font-bold">S</span>
+            <span class="truncate">Society App Preview</span>
+          </div>
+          <div class="pt-2 flex items-center justify-between">
+            <button type="button" onclick="deleteSelectedSociety()" class="text-xs font-medium text-rose-600 hover:text-rose-700">Archive society</button>
+            <button type="submit" class="btn-primary text-xs">Save changes</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Plan Tab -->
+      <div id="dpanel-plan" class="dpanel hidden space-y-4">
+        <form onsubmit="saveSocietyPlan(event)" class="space-y-4">
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between text-sm">
+            <div>
+              <p class="text-xs text-slate-500">Module-Based Rate</p>
+              <p id="edit-plan-rate" class="font-semibold tabular mt-0.5">₹0 / flat / mo</p>
+            </div>
+            <button type="button" onclick="switchDrawerTab('modules')" class="text-xs font-medium text-amber-600 hover:text-amber-700">Edit Modules →</button>
+          </div>
+          <div>
+            <label class="label" for="edit-plan-flats">Flat Count</label>
+            <input id="edit-plan-flats" class="field tabular" type="number" min="1" required oninput="updateDrawerPlanPreview()">
+          </div>
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between text-sm">
+            <span class="text-slate-600">New Monthly Total</span>
+            <span id="edit-plan-total" class="font-semibold tabular">₹0</span>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="btn-primary text-xs">Update Plan</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Invoices Tab -->
+      <div id="dpanel-invoices" class="dpanel hidden space-y-3">
+        <div id="drawer-invoices-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Admins & Logs Tab -->
+      <div id="dpanel-admins" class="dpanel hidden space-y-5">
+        <form onsubmit="saveSocietyAdmins(event)" class="space-y-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Society Contacts</h3>
+          <div>
+            <label class="label" for="edit-chairman-phone">Chairman / Admin Phone</label>
+            <input id="edit-chairman-phone" class="field tabular" type="tel" maxlength="10" pattern="[0-9]{10}">
+          </div>
+          <div>
+            <label class="label" for="edit-accountant-phone">Accountant Phone</label>
+            <input id="edit-accountant-phone" class="field tabular" type="tel" maxlength="10" pattern="[0-9]{10}">
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="btn-primary text-xs">Save Contacts</button>
+          </div>
+        </form>
+
+        <div class="space-y-2 pt-2 border-t border-slate-200">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Recent Activity Logs</h3>
+          <div id="drawer-logs-list" class="space-y-2 text-xs"></div>
         </div>
-        <button id="btn-verify-otp" type="submit" class="btn-primary w-full">Sign in</button>
-        <button type="button" onclick="resetSignIn()" class="btn-secondary w-full">Use a different number</button>
-      </form>
+      </div>
+
+      <!-- Modules (Feature Flags) Tab -->
+      <div id="dpanel-modules" class="dpanel hidden space-y-3">
+        <p class="text-xs text-slate-500">Enable or disable platform modules for this society.</p>
+        <div id="drawer-modules-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Sign in -->
+  <div id="signin-screen" class="fixed inset-0 bg-[#F8F9FB] z-50 hidden items-center justify-center p-4 sm:p-8">
+    <div class="w-full max-w-4xl bg-white rounded-3xl border border-slate-200/80 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-2">
+      <!-- Left Brand Panel -->
+      <div class="hidden lg:flex flex-col justify-between p-10 bg-slate-900 text-white">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-amber-500 text-white font-bold text-base flex items-center justify-center">S</span>
+          <span class="text-base font-bold tracking-tight">SocietyOS <span class="text-slate-400 font-normal">Admin</span></span>
+        </div>
+        <div class="space-y-4">
+          <h2 class="text-2xl font-bold leading-snug">Manage societies, modular pricing, and billing from one place.</h2>
+          <p class="text-sm text-slate-400">Multi-tenant platform control center for onboarding, module toggles, broadcasts, and live revenue analytics.</p>
+        </div>
+        <div class="flex items-center gap-6 text-xs text-slate-400">
+          <span>Multi-Tenant SaaS</span>
+          <span>·</span>
+          <span>Live Serverpod API</span>
+        </div>
+      </div>
+
+      <!-- Right Form Panel -->
+      <div class="p-8 sm:p-10 flex flex-col justify-center space-y-6">
+        <div class="flex items-center gap-2.5 lg:hidden">
+          <span class="w-8 h-8 rounded-xl bg-amber-500 text-white font-bold text-sm flex items-center justify-center">S</span>
+          <span class="text-[15px] font-bold tracking-tight">SocietyOS <span class="text-slate-400 font-normal">Admin</span></span>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">Welcome back</h1>
+          <p class="text-sm text-slate-500 mt-1">Enter your admin mobile number to sign in.</p>
+        </div>
+        <form id="signin-phone-form" onsubmit="handleSendOtp(event)" class="space-y-4">
+          <div>
+            <label class="label" for="signin-phone">Mobile number</label>
+            <input id="signin-phone" class="field tabular" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="9820055555" required autocomplete="tel">
+          </div>
+          <button id="btn-send-otp" type="submit" class="btn-primary w-full py-2.5">Sign in</button>
+        </form>
+        <form id="signin-otp-form" onsubmit="handleVerifyOtp(event)" class="space-y-4 hidden">
+          <div>
+            <label class="label" for="signin-otp">6-digit code</label>
+            <input id="signin-otp" class="field tracking-widest tabular" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code">
+            <p id="signin-otp-hint" class="text-xs text-slate-500 mt-1.5"></p>
+          </div>
+          <button id="btn-verify-otp" type="submit" class="btn-primary w-full py-2.5">Verify &amp; Sign in</button>
+          <button type="button" onclick="resetSignIn()" class="btn-secondary w-full">Use a different number</button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -274,14 +628,16 @@
   </div>
 
   <style type="text/tailwindcss">
-    .nav-item { @apply w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900; }
-    .nav-item.active { @apply bg-slate-100 text-slate-900 font-medium; }
-    .card { @apply bg-white rounded-lg border border-slate-200; }
+    .nav-item { @apply w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition-colors; }
+    .nav-item.active { @apply bg-amber-50 text-slate-900 font-semibold; }
+    .card { @apply bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.03)]; }
     .label { @apply block text-sm font-medium text-slate-700 mb-1; }
-    .field { @apply w-full px-3 py-2 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600; }
-    .btn-primary { @apply px-3.5 py-2 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium disabled:opacity-60; }
-    .btn-secondary { @apply px-3.5 py-2 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium; }
+    .field { @apply w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500; }
+    .btn-primary { @apply px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium disabled:opacity-60 transition-colors; }
+    .btn-secondary { @apply px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors; }
     .plan-option { @apply flex items-center gap-3 p-3 rounded-md border border-slate-200 cursor-pointer hover:border-slate-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50; }
+    .dtab-btn { @apply py-3 text-slate-500 hover:text-slate-900 border-b-2 border-transparent font-medium; }
+    .dtab-btn.active { @apply text-brand-600 border-brand-600; }
   </style>
 
   <script src="config.js"></script>

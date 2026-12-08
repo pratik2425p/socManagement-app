@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 
@@ -72,6 +73,42 @@ class AuthContext {
       throw StateError('User not found in society directory: $identifier');
     }
 
+    if (user.status.toLowerCase() != 'active') {
+      throw StateError('Access denied: Your account is currently inactive.');
+    }
+
+    if (user.role != UserRole.admin) {
+      final society = await Society.db.findById(session, user.societyId);
+      final status = society?.subscriptionStatus.toLowerCase();
+      if (status == 'suspended' || status == 'archived') {
+        throw StateError('Access denied: Society subscription is $status.');
+      }
+    }
+
     return AuthContext(user: user);
+  }
+
+  /// Verifies that [moduleKey] is enabled for the caller's society.
+  /// Throws [StateError] if the module has been disabled by the Super Admin.
+  Future<void> requireModule(Session session, String moduleKey) async {
+    if (user.role == UserRole.admin) return;
+    final latestConfig = await AuditLog.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.societyId.equals(user.societyId) &
+          t.action.equals('SOCIETY_CONFIG_UPDATED'),
+      orderBy: (t) => t.timestamp,
+      orderDescending: true,
+    );
+    if (latestConfig == null) return;
+    try {
+      final decoded = jsonDecode(latestConfig.description) as Map<String, dynamic>;
+      final mods = decoded['modules'] as Map<String, dynamic>?;
+      if (mods != null && mods[moduleKey] == false) {
+        throw StateError('Access denied: Module "$moduleKey" is not enabled for this society.');
+      }
+    } catch (e) {
+      if (e is StateError) rethrow;
+    }
   }
 }

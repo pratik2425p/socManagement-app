@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/core.dart';
 import '../../../../services/society_state.dart';
 import '../../audit/audit_trail_screen.dart';
+import '../../audit/society_reports_screen.dart';
 import '../../onboarding/member_invitations_screen.dart';
 import '../../onboarding/society_setup_wizard_screen.dart';
 import 'modals/broadcast_notice_modal.dart';
+import 'modals/manage_guards_modal.dart';
 import 'modals/request_voucher_modal.dart';
 import 'widgets/chairman_kpi_grid.dart';
 import 'widgets/chairman_voucher_queue.dart';
@@ -25,6 +27,8 @@ class ChairmanDashboard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ChairmanKpiGrid(state: state),
+            AppSpacing.vGapLg,
+            SocietyFinanceOverviewCard(state: state),
             AppSpacing.vGapLg,
             Row(
               children: [
@@ -70,6 +74,24 @@ class ChairmanDashboard extends StatelessWidget {
                     subtitle: 'Send invite codes to residents',
                     icon: Icons.person_add_alt_outlined,
                     screen: MemberInvitationsScreen(state: state),
+                  ),
+                  if (state.isModuleEnabled('gateBell')) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(Icons.shield_outlined, color: AppColors.textSecondary(context)),
+                      title: const Text('Security guards', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                      subtitle: const Text('Create & manage Guard App accounts', style: TextStyle(fontSize: 12)),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => showManageGuardsModal(context, state),
+                    ),
+                  ],
+                  const Divider(height: 1),
+                  _buildToolRow(
+                    context,
+                    title: 'Financial & defaulter reports',
+                    subtitle: 'Collections, expenses, defaulters & CSV export',
+                    icon: Icons.bar_chart_rounded,
+                    screen: SocietyReportsScreen(state: state),
                   ),
                   const Divider(height: 1),
                   _buildToolRow(

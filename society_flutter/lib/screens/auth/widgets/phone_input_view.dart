@@ -170,7 +170,7 @@ class PhoneInputView extends StatelessWidget {
                     ],
                     AppSpacing.vGapLg,
                     AppButton.primary(
-                      label: 'Send OTP',
+                      label: 'Sign In',
                       icon: Icons.arrow_forward_rounded,
                       isLoading: isLoading,
                       isFullWidth: true,
@@ -179,64 +179,17 @@ class PhoneInputView extends StatelessWidget {
                   ],
                 ),
               ),
-
-              // 3. Local Dev Quick-Fill Helper
               if (!kReleaseMode && onQuickFill != null) ...[
-                AppSpacing.vGapLg,
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.surfaceDark : AppColors.backgroundLight,
-                    borderRadius: AppRadii.borderMd,
-                    border: Border.all(
-                      color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                AppSpacing.vGapMd,
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    _QuickFillChip(
+                      label: 'Chairman',
+                      phone: '9867137413',
+                      onTap: () => onQuickFill!('9867137413'),
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.bug_report_outlined, size: 16, color: AppColors.accentTeal),
-                          AppSpacing.hGapXs,
-                          Text(
-                            'Dev Quick-Fill (Test Accounts)',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.accentTeal,
-                            ),
-                          ),
-                        ],
-                      ),
-                      AppSpacing.vGapSm,
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _QuickFillChip(
-                            label: 'Resident',
-                            phone: '9822011223',
-                            onTap: () => onQuickFill!('9822011223'),
-                          ),
-                          _QuickFillChip(
-                            label: 'Guard',
-                            phone: '9811223344',
-                            onTap: () => onQuickFill!('9811223344'),
-                          ),
-                          _QuickFillChip(
-                            label: 'Chairman',
-                            phone: '9922001122',
-                            onTap: () => onQuickFill!('9922001122'),
-                          ),
-                          _QuickFillChip(
-                            label: 'Accountant',
-                            phone: '9765443322',
-                            onTap: () => onQuickFill!('9765443322'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ],
             ],

@@ -1,4 +1,5 @@
 import 'package:serverpod/serverpod.dart';
+import '../core/auth_context.dart';
 import '../generated/protocol.dart';
 
 class AccountingEndpoint extends Endpoint {
@@ -8,6 +9,8 @@ class AccountingEndpoint extends Endpoint {
     int societyId, {
     VoucherStatus? status,
   }) async {
+    final auth = await AuthContext.require(session);
+    auth.requireSociety(societyId);
     return await VoucherRequest.db.find(
       session,
       where: (t) =>
@@ -23,6 +26,9 @@ class AccountingEndpoint extends Endpoint {
     Session session,
     VoucherRequest request,
   ) async {
+    final auth = await AuthContext.require(session);
+    auth.requireRole({UserRole.chairman, UserRole.committee, UserRole.accountant, UserRole.admin});
+    request.societyId = auth.societyId;
     request.status = VoucherStatus.pendingApproval;
     return await VoucherRequest.db.insertRow(session, request);
   }
@@ -33,11 +39,14 @@ class AccountingEndpoint extends Endpoint {
     int voucherId,
     String approvedByName,
   ) async {
+    final auth = await AuthContext.require(session);
+    auth.requireRole({UserRole.chairman, UserRole.admin});
     final voucher = await VoucherRequest.db.findById(session, voucherId);
     if (voucher == null) return null;
+    auth.requireSociety(voucher.societyId);
 
     voucher.status = VoucherStatus.approved;
-    voucher.approvedByName = approvedByName;
+    voucher.approvedByName = auth.userName;
     voucher.approvedAt = DateTime.now();
 
     return await VoucherRequest.db.updateRow(session, voucher);
@@ -49,8 +58,11 @@ class AccountingEndpoint extends Endpoint {
     int voucherId,
     String reason,
   ) async {
+    final auth = await AuthContext.require(session);
+    auth.requireRole({UserRole.chairman, UserRole.admin});
     final voucher = await VoucherRequest.db.findById(session, voucherId);
     if (voucher == null) return null;
+    auth.requireSociety(voucher.societyId);
 
     voucher.status = VoucherStatus.rejected;
     voucher.rejectionReason = reason;
@@ -67,19 +79,22 @@ class AccountingEndpoint extends Endpoint {
     double debit,
     double credit,
   ) async {
+    final auth = await AuthContext.require(session);
+    auth.requireRole({UserRole.accountant, UserRole.admin});
     final voucher = await VoucherRequest.db.findById(session, voucherId);
     if (voucher != null) {
+      auth.requireSociety(voucher.societyId);
       voucher.status = VoucherStatus.postedToLedger;
       await VoucherRequest.db.updateRow(session, voucher);
     }
 
     final entry = LedgerEntry(
-      societyId: voucher?.societyId ?? 1,
+      societyId: voucher?.societyId ?? auth.societyId,
       entryNumber: 'JE-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
       voucherId: voucherId,
       entryDate: DateTime.now(),
       description: description,
-      postedByName: postedByName,
+      postedByName: auth.userName,
       totalDebit: debit,
       totalCredit: credit,
       postedAt: DateTime.now(),
@@ -90,6 +105,8 @@ class AccountingEndpoint extends Endpoint {
 
   /// Fetch financial ledger entries
   Future<List<LedgerEntry>> getLedgerEntries(Session session, int societyId) async {
+    final auth = await AuthContext.require(session);
+    auth.requireSociety(societyId);
     return await LedgerEntry.db.find(
       session,
       where: (t) => t.societyId.equals(societyId),
@@ -100,6 +117,8 @@ class AccountingEndpoint extends Endpoint {
 
   /// Fetch chart of accounts
   Future<List<LedgerAccount>> getLedgerAccounts(Session session, int societyId) async {
+    final auth = await AuthContext.require(session);
+    auth.requireSociety(societyId);
     return await LedgerAccount.db.find(
       session,
       where: (t) => t.societyId.equals(societyId),

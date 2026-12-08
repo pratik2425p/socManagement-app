@@ -12,6 +12,7 @@ class VisitorEndpoint extends Endpoint {
     VisitorStatus? status,
   }) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'gateBell');
     final isStaff = auth.role == UserRole.guard ||
         auth.role == UserRole.chairman ||
         auth.role == UserRole.committee ||
@@ -38,6 +39,7 @@ class VisitorEndpoint extends Endpoint {
     VisitorEntry entry,
   ) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'gateBell');
     entry.societyId = auth.societyId;
 
     final inserted = await VisitorEntry.db.insertRow(session, entry);
@@ -86,6 +88,7 @@ class VisitorEndpoint extends Endpoint {
     VisitorStatus status,
   ) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'gateBell');
     final visitor = await VisitorEntry.db.findById(session, visitorId);
     if (visitor == null || visitor.societyId != auth.societyId) return null;
 
@@ -122,6 +125,7 @@ class VisitorEndpoint extends Endpoint {
     String passcode,
   ) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'gateBell');
     return await VisitorEntry.db.findFirstRow(
       session,
       where: (t) =>

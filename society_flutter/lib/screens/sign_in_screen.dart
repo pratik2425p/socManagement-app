@@ -86,11 +86,25 @@ class _SignInScreenState extends State<SignInScreen> {
       _errorMessage = null;
     });
 
-    final result = await widget.state.sendOtp(phone);
+    if (AppConfig.isDevAuthBypass) {
+      try {
+        await widget.state.sendOtp(phone);
+      } catch (_) {}
 
+      final authRes = await widget.state.verifyOtp(phone, '123456');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      if (!authRes.success) {
+        final msg = authRes.message ?? 'Sign in failed.';
+        setState(() => _errorMessage = msg);
+        AppSnackbar.showError(context, msg);
+      }
+      return;
+    }
+
+    final result = await widget.state.sendOtp(phone);
     if (!mounted) return;
     setState(() => _isLoading = false);
-
     if (result.success) {
       setState(() {
         _step = SignInStep.otp;

@@ -53,7 +53,7 @@ class Step2WingsFlats extends StatelessWidget {
             Expanded(
               child: AppTextField(
                 controller: flatsPerFloorController,
-                label: 'Flats / Floor *',
+                label: 'Total No. of Flats *',
                 hint: '4',
                 keyboardType: TextInputType.number,
                 prefixIcon: const Icon(Icons.grid_view_rounded, size: 20),

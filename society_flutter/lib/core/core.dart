@@ -39,6 +39,7 @@ export 'widgets/progress_ring.dart';
 export 'widgets/shake_widget.dart';
 export 'widgets/sparkline_chart.dart';
 export 'widgets/qr_code_widget.dart';
+export 'widgets/society_finance_overview_card.dart';
 export 'services/qr_pass_service.dart';
 export 'utils/app_formatters.dart';
 export 'utils/app_logger.dart';

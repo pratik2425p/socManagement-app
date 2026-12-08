@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/core.dart';
 
-/// Wizard Step 1: Society Registration & Legal Profile
+/// Wizard Step 1: Read-Only Society Profile (Pre-filled by Super Admin)
 class Step1Profile extends StatelessWidget {
   final TextEditingController nameController;
   final TextEditingController codeController;
@@ -18,64 +18,72 @@ class Step1Profile extends StatelessWidget {
     required this.pincodeController,
   });
 
+  Widget _infoRow(BuildContext context, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
+          const SizedBox(width: 16),
+          Flexible(
+            child: Text(
+              value.isNotEmpty ? value : '—',
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const AppSectionHeader(
-          title: 'Society Legal Details',
-          subtitle: 'Official society name and state registration code',
+          title: 'Society Details',
+          subtitle: 'Pre-filled from Super Admin Portal',
           padding: EdgeInsets.zero,
         ),
         AppSpacing.vGapMd,
-        AppTextField(
-          controller: nameController,
-          label: 'Society Full Name *',
-          hint: 'e.g. Shree Samarth Co-op Housing Society Ltd.',
-          prefixIcon: const Icon(Icons.apartment_rounded, size: 20),
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter society name' : null,
+        AppCard(
+          child: Column(
+            children: [
+              _infoRow(context, 'Society Name', nameController.text),
+              const Divider(height: 16),
+              _infoRow(context, 'Registration Code', codeController.text),
+              const Divider(height: 16),
+              _infoRow(context, 'Address', addressController.text),
+              const Divider(height: 16),
+              _infoRow(context, 'City', cityController.text),
+              const Divider(height: 16),
+              _infoRow(context, 'PIN Code', pincodeController.text),
+            ],
+          ),
         ),
         AppSpacing.vGapMd,
-        AppTextField(
-          controller: codeController,
-          label: 'Registration Code / Society ID *',
-          hint: 'e.g. SAMARTH01',
-          prefixIcon: const Icon(Icons.badge_outlined, size: 20),
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter code' : null,
-        ),
-        AppSpacing.vGapMd,
-        AppTextField(
-          controller: addressController,
-          label: 'Campus Physical Address *',
-          hint: 'e.g. Plot 42, Sector 14, Palm Beach Road',
-          prefixIcon: const Icon(Icons.location_on_outlined, size: 20),
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter address' : null,
-        ),
-        AppSpacing.vGapMd,
-        Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: AppTextField(
-                controller: cityController,
-                label: 'City / District *',
-                hint: 'e.g. Navi Mumbai',
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter city' : null,
+        Container(
+          padding: AppSpacing.insetAllMd,
+          decoration: BoxDecoration(
+            color: AppColors.primaryContainer,
+            borderRadius: AppRadii.borderMd,
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.verified_outlined, size: 18, color: AppColors.primaryNavy),
+              AppSpacing.hGapSm,
+              Expanded(
+                child: Text(
+                  'Society profile is managed by the Super Admin. Tap Continue to configure floors & flats.',
+                  style: TextStyle(fontSize: 12, color: AppColors.primaryNavy),
+                ),
               ),
-            ),
-            AppSpacing.hGapMd,
-            Expanded(
-              flex: 1,
-              child: AppTextField(
-                controller: pincodeController,
-                label: 'PIN Code *',
-                hint: '400703',
-                keyboardType: TextInputType.number,
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter PIN' : null,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

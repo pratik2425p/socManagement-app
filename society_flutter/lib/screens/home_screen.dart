@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:society_client/society_client.dart';
 import '../core/core.dart';
@@ -73,7 +74,37 @@ class _HomeScreenState extends State<HomeScreen> {
         };
 
       case UserRole.guard:
-        return GuardDashboard(state: state);
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: AppCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.shield_outlined, size: 48, color: AppColors.primaryNavy),
+                  AppSpacing.vGapMd,
+                  const Text(
+                    'Use SocietyOS Guard App',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  AppSpacing.vGapSm,
+                  Text(
+                    'Security Gatehouse features are available in the dedicated Guard App.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
+                  ),
+                  AppSpacing.vGapLg,
+                  AppButton.primary(
+                    label: 'Sign Out',
+                    icon: Icons.logout_rounded,
+                    onPressed: () => state.logout(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
 
       case UserRole.accountant:
         return switch (index) {
@@ -100,24 +131,52 @@ class _HomeScreenState extends State<HomeScreen> {
       elevation: 0,
       titleSpacing: AppSpacing.lg,
       backgroundColor: isDark ? AppColors.surfaceDark : AppColors.primaryNavy,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            isAdmin
-                ? 'SocietyOS Admin'
-                : (state.societyName.isNotEmpty ? state.societyName : 'My Society'),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.75)),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          if (state.logoUrl != null && state.logoUrl!.isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: state.logoUrl!.startsWith('data:image')
+                  ? Image.memory(
+                      base64Decode(state.logoUrl!.split(',').last),
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    )
+                  : Image.network(
+                      state.logoUrl!,
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isAdmin
+                      ? 'SocietyOS Admin'
+                      : (state.societyName.isNotEmpty ? state.societyName : 'My Society'),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.75)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ],
       ),

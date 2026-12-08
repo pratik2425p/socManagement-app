@@ -9,8 +9,10 @@ class Step6Review extends StatelessWidget {
   final int totalFlats;
   final String guardName;
   final String accountantName;
-  final int validMembers;
-  final String baseMaintenance;
+  final int totalOwners;
+  final int committeeCount;
+  final String maintenanceSummary;
+  final int bankCount;
 
   const Step6Review({
     super.key,
@@ -20,8 +22,10 @@ class Step6Review extends StatelessWidget {
     required this.totalFlats,
     required this.guardName,
     required this.accountantName,
-    required this.validMembers,
-    required this.baseMaintenance,
+    required this.totalOwners,
+    required this.committeeCount,
+    required this.maintenanceSummary,
+    required this.bankCount,
   });
 
   Widget _buildRow(BuildContext context, String label, String value) {
@@ -31,7 +35,14 @@ class Step6Review extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value.isNotEmpty ? value : '—',
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            ),
+          ),
         ],
       ),
     );
@@ -44,23 +55,24 @@ class Step6Review extends StatelessWidget {
       children: [
         const AppSectionHeader(
           title: 'Review Society Configuration',
-          subtitle: 'Check everything before you finish',
+          subtitle: 'Verify details before saving',
           padding: EdgeInsets.zero,
         ),
         AppSpacing.vGapMd,
         AppCard(
           child: Column(
             children: [
-              _buildRow(context, 'Society Name', societyName.isNotEmpty ? societyName : 'Samarth CHS'),
-              _buildRow(context, 'Registration Code', societyCode.isNotEmpty ? societyCode : 'SAMARTH01'),
-              _buildRow(context, 'Address', address.isNotEmpty ? address : 'Sector 14'),
+              _buildRow(context, 'Society Name', societyName),
+              _buildRow(context, 'Registration Code', societyCode),
+              _buildRow(context, 'Address', address),
               const Divider(height: 18),
               _buildRow(context, 'Total Flats Configured', '$totalFlats Units'),
-              _buildRow(context, 'Primary Security Guard', guardName.isNotEmpty ? guardName : 'Santosh Gawde'),
-              _buildRow(context, 'Primary Accountant', accountantName.isNotEmpty ? accountantName : 'Sunil Mehta'),
-              _buildRow(context, 'Imported Flat Owners', '$validMembers Contacts'),
+              _buildRow(context, 'Security Guard', guardName.isNotEmpty ? guardName : 'Not added'),
+              _buildRow(context, 'Accountant', accountantName.isNotEmpty ? accountantName : 'Not added'),
+              _buildRow(context, 'Owners Added', '$totalOwners ($committeeCount Committee)'),
               const Divider(height: 18),
-              _buildRow(context, 'Monthly Maintenance', '₹$baseMaintenance / flat / mo'),
+              _buildRow(context, 'Maintenance Tariff', maintenanceSummary),
+              _buildRow(context, 'Bank / UPI Accounts', '$bankCount Added'),
             ],
           ),
         ),
@@ -78,7 +90,7 @@ class Step6Review extends StatelessWidget {
               AppSpacing.hGapMd,
               Expanded(
                 child: Text(
-                  'Finalizing will save the society, generate wings & flats, create staff profiles, and dispatch invitations.',
+                  'Saving will create the wings & flats, staff accounts, owner invitations, and maintenance bank details.',
                   style: TextStyle(fontSize: 12, color: AppColors.successDark),
                 ),
               ),

@@ -14,6 +14,7 @@ class DocumentEndpoint extends Endpoint {
     int offset = 0,
   }) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'documents');
     final isCommittee = auth.isCommittee;
 
     return await SocietyDocument.db.find(
@@ -44,6 +45,7 @@ class DocumentEndpoint extends Endpoint {
     required String category,
   }) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'documents');
 
     StorageService.validateFile(fileName, fileSizeBytes);
 
@@ -77,6 +79,7 @@ class DocumentEndpoint extends Endpoint {
     required bool isCommitteeOnly,
   }) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'documents');
 
     StorageService.validateSocietyPath(storagePath, auth.societyId);
 
@@ -125,6 +128,7 @@ class DocumentEndpoint extends Endpoint {
     String? storagePath,
   }) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'documents');
 
     String resolvedPath;
     if (documentId != null) {
@@ -156,6 +160,7 @@ class DocumentEndpoint extends Endpoint {
     int offset = 0,
   }) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'documents');
 
     return await MeetingMinutes.db.find(
       session,
@@ -173,6 +178,7 @@ class DocumentEndpoint extends Endpoint {
     MeetingMinutes minutes,
   ) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'documents');
     if (!auth.isCommittee) {
       throw StateError('Access denied: Only committee members can record meeting minutes.');
     }

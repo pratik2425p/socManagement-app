@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:society_client/society_client.dart';
 import '../core/core.dart';
+import '../core/utils/web_session_storage.dart';
 import 'data/demo_data_source.dart';
 import 'data/server_data_source.dart';
 import 'data/society_data_source.dart';
@@ -100,11 +102,25 @@ class SocietyState extends ChangeNotifier {
   List<AmenityBooking> _amenityBookings = [];
   List<AuditLog> _auditLogs = [];
   List<TenantNoc> _tenantNocs = [];
+  String? _societyUpiId;
+  Color? _brandColor;
+  String? _logoUrl;
+  Map<String, bool> _enabledModules = {};
 
   List<Amenity> get amenities => _amenities;
   List<AmenityBooking> get amenityBookings => _amenityBookings;
   List<AuditLog> get auditLogs => _auditLogs;
   List<TenantNoc> get tenantNocs => _tenantNocs;
+  String? get societyUpiId => _societyUpiId;
+  Color? get brandColor => _brandColor;
+  String? get logoUrl => _logoUrl;
+  bool isModuleEnabled(String key) => _enabledModules[key] ?? true;
+
+  void setSocietyUpiId(String? upiId) {
+    final cleaned = upiId?.trim();
+    _societyUpiId = (cleaned != null && cleaned.isNotEmpty) ? cleaned : null;
+    notifyListeners();
+  }
 
   List<MaintenanceBill> get bills => _bills;
   List<VisitorEntry> get visitors => _visitors;
@@ -151,12 +167,14 @@ class SocietyState extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final socs = await dataSource.getSocieties();
-      _societies = socs;
-      if (socs.isNotEmpty) {
-        _currentSociety = socs.first;
-        _societyName = socs.first.name;
-        _currentSocietyId = socs.first.id ?? 1;
+      if (isDemoActive || _isLoggedIn) {
+        final socs = await dataSource.getSocieties();
+        _societies = socs;
+        if (socs.isNotEmpty) {
+          _currentSociety = socs.first;
+          _societyName = socs.first.name;
+          _currentSocietyId = socs.first.id ?? 1;
+        }
       }
 
       if (isDemoActive || _isLoggedIn) {
@@ -365,6 +383,7 @@ class SocietyState extends ChangeNotifier {
 
         _isLoggedIn = true;
         _activeUser = res.user;
+        saveSessionPhone(res.user!.phone);
         _currentUserName = res.user!.fullName;
         _currentRole = res.user!.role;
         _currentSocietyId = res.user!.societyId;
@@ -419,7 +438,16 @@ class SocietyState extends ChangeNotifier {
     }
   }
 
+  Future<void> restoreWebSession() async {
+    if (kReleaseMode || isDemoActive || _isLoggedIn) return;
+    final savedPhone = loadSessionPhone();
+    if (savedPhone != null && savedPhone.length >= 10) {
+      await verifyOtp(savedPhone, '123456');
+    }
+  }
+
   Future<void> logout() async {
+    clearSessionPhone();
     AppLogger.signedOut(
       userName: _currentUserName.isNotEmpty ? _currentUserName : 'User',
       role: _currentRole.name,
@@ -436,6 +464,10 @@ class SocietyState extends ChangeNotifier {
     _currentUserName = '';
     _societyName = '';
     _currentFlat = '';
+    _societyUpiId = null;
+    _brandColor = null;
+    _logoUrl = null;
+    _enabledModules = {};
     _bills = [];
     _visitors = [];
     _vouchers = [];
@@ -630,6 +662,30 @@ class SocietyState extends ChangeNotifier {
       final logs = await dataSource.getAuditLogs(limit: 50, offset: 0);
       _auditLogs.clear();
       _auditLogs.addAll(logs);
+      for (final log in logs) {
+        if (log.action == 'SOCIETY_SETUP_COMPLETED' && _societyUpiId == null) {
+          final match = RegExp(r'UPI:\s*([^\s,;\)]+)').firstMatch(log.description);
+          if (match != null && match.group(1) != null && match.group(1)!.contains('@')) {
+            _societyUpiId = match.group(1)!.trim();
+          }
+        } else if (log.action == 'SOCIETY_CONFIG_UPDATED' && _brandColor == null) {
+          try {
+            final decoded = jsonDecode(log.description) as Map<String, dynamic>;
+            final hex = decoded['brandColor'] as String?;
+            if (hex != null && hex.startsWith('#') && hex.length == 7) {
+              _brandColor = Color(int.parse('FF${hex.substring(1)}', radix: 16));
+            }
+            final logo = decoded['logoUrl'] as String?;
+            if (logo != null && logo.isNotEmpty) {
+              _logoUrl = logo;
+            }
+            final mods = decoded['modules'] as Map<String, dynamic>?;
+            if (mods != null) {
+              _enabledModules = mods.map((k, v) => MapEntry(k, v == true));
+            }
+          } catch (_) {}
+        }
+      }
     } catch (e) {
       debugPrint('Error loading audit logs: $e');
     }

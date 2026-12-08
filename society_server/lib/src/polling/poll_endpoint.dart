@@ -1,4 +1,5 @@
 import 'package:serverpod/serverpod.dart';
+import '../core/auth_context.dart';
 import '../generated/protocol.dart';
 
 class PollEndpoint extends Endpoint {
@@ -8,6 +9,9 @@ class PollEndpoint extends Endpoint {
     int societyId, {
     PollStatus? status,
   }) async {
+    final auth = await AuthContext.require(session);
+    auth.requireSociety(societyId);
+    await auth.requireModule(session, 'polling');
     return await SocietyPoll.db.find(
       session,
       where: (t) =>
@@ -20,6 +24,8 @@ class PollEndpoint extends Endpoint {
 
   /// Get options for a specific poll
   Future<List<PollOption>> getPollOptions(Session session, int pollId) async {
+    final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'polling');
     return await PollOption.db.find(
       session,
       where: (t) => t.pollId.equals(pollId),
@@ -32,6 +38,10 @@ class PollEndpoint extends Endpoint {
     SocietyPoll poll,
     List<String> options,
   ) async {
+    final auth = await AuthContext.require(session);
+    auth.requireRole({UserRole.chairman, UserRole.committee, UserRole.admin});
+    await auth.requireModule(session, 'polling');
+    poll.societyId = auth.societyId;
     poll.totalVotesCast = 0;
     poll.status = PollStatus.active;
     final createdPoll = await SocietyPoll.db.insertRow(session, poll);

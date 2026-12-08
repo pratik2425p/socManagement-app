@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:society_client/society_client.dart';
 import '../../../../core/core.dart';
+import '../../../../core/widgets/qr_code_widget.dart';
 import '../../../../services/payment/payment_gateway.dart';
 import '../../../../services/society_state.dart';
 import 'payment_receipt_modal.dart';
@@ -29,6 +32,39 @@ class _PayBillContentState extends State<_PayBillContent> {
   String _selectedMethod = 'Razorpay UPI (GPay / PhonePe)';
   PaymentFlowStatus _status = PaymentFlowStatus.idle;
   String? _errorMessage;
+  final _utrCtrl = TextEditingController();
+  bool _submittingUtr = false;
+
+  @override
+  void dispose() {
+    _utrCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitUtrProof(double total) async {
+    final utr = _utrCtrl.text.trim();
+    if (utr.length < 6) {
+      AppSnackbar.showError(context, 'Enter valid 12-digit UPI UTR / Reference No.');
+      return;
+    }
+    setState(() => _submittingUtr = true);
+    await widget.state.recordAuditEvent(
+      category: AuditCategory.financial,
+      action: 'UPI_PAYMENT_SUBMITTED',
+      target: widget.bill.billNumber,
+      description: jsonEncode({
+        'billId': widget.bill.id,
+        'billNumber': widget.bill.billNumber,
+        'flat': widget.bill.flatNumber,
+        'amount': total,
+        'utr': utr,
+      }),
+    );
+    if (!mounted) return;
+    setState(() => _submittingUtr = false);
+    Navigator.pop(context);
+    AppSnackbar.showSuccess(context, 'UTR $utr submitted! Accountant will verify & issue receipt.');
+  }
 
   final _methods = [
     ('Razorpay UPI (GPay / PhonePe)', Icons.qr_code_rounded),
@@ -188,6 +224,61 @@ class _PayBillContentState extends State<_PayBillContent> {
           ),
         ),
         AppSpacing.vGapLg,
+
+        if (widget.state.societyUpiId != null && widget.state.societyUpiId!.isNotEmpty) ...[
+          const Text('Scan & Pay Direct to Society UPI', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+          AppSpacing.vGapSm,
+          AppCard(
+            child: Column(
+              children: [
+                Center(
+                  child: QrCodeWidget(
+                    size: 170,
+                    data:
+                        'upi://pay?pa=${Uri.encodeComponent(widget.state.societyUpiId!)}'
+                        '&pn=${Uri.encodeComponent(widget.state.societyName)}'
+                        '&am=${total.toStringAsFixed(2)}'
+                        '&cu=INR'
+                        '&tn=${Uri.encodeComponent(widget.bill.billNumber)}',
+                  ),
+                ),
+                AppSpacing.vGapSm,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      widget.state.societyUpiId!,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryNavy),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.copy_rounded, size: 16),
+                      tooltip: 'Copy UPI ID',
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: widget.state.societyUpiId!));
+                        AppSnackbar.showSuccess(context, 'UPI ID copied');
+                      },
+                    ),
+                  ],
+                ),
+                const Divider(height: 20),
+                AppTextField(
+                  controller: _utrCtrl,
+                  label: 'Already Paid via QR? Enter UPI UTR / Ref No.',
+                  hint: 'e.g. 412345678901',
+                ),
+                AppSpacing.vGapSm,
+                AppButton.secondary(
+                  label: 'Submit UTR for Verification',
+                  icon: Icons.verified_outlined,
+                  isLoading: _submittingUtr,
+                  isFullWidth: true,
+                  onPressed: _submittingUtr ? null : () => _submitUtrProof(total),
+                ),
+              ],
+            ),
+          ),
+          AppSpacing.vGapLg,
+        ],
 
         // Payment Method Selector
         const Text('Payment Gateway (Razorpay)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),

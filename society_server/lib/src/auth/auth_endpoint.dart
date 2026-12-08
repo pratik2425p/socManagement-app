@@ -196,11 +196,40 @@ class AuthEndpoint extends Endpoint {
       await PhoneOtp.db.updateRow(session, record);
     }
 
-    // 6. Resolve registered SocietyUser
+    // 6. Resolve registered SocietyUser (or auto-accept pending SocietyInvitation)
     var user = await SocietyUser.db.findFirstRow(
       session,
       where: (t) => t.phone.equals(normalizedPhone) | t.phone.equals(cleanPhone),
     );
+
+    if (user == null) {
+      final pendingInvite = await SocietyInvitation.db.findFirstRow(
+        session,
+        where: (t) =>
+            (t.phone.equals(normalizedPhone) | t.phone.equals(cleanPhone)) &
+            t.status.equals('pending'),
+        orderBy: (t) => t.id,
+        orderDescending: true,
+      );
+
+      if (pendingInvite != null) {
+        user = await SocietyUser.db.insertRow(
+          session,
+          SocietyUser(
+            societyId: pendingInvite.societyId,
+            fullName: pendingInvite.inviteeName,
+            phone: normalizedPhone,
+            email: pendingInvite.email ?? '',
+            role: pendingInvite.role,
+            flatNumber: pendingInvite.flatNumber,
+            status: 'active',
+            createdAt: DateTime.now(),
+          ),
+        );
+        pendingInvite.status = 'accepted';
+        await SocietyInvitation.db.updateRow(session, pendingInvite);
+      }
+    }
 
     if (user == null && session.serverpod.runMode != 'production') {
       final firstSociety = await Society.db.findFirstRow(session);
@@ -226,6 +255,24 @@ class AuthEndpoint extends Endpoint {
         success: false,
         message: 'Phone number +91 $normalizedPhone is not registered with any society community.',
       );
+    }
+
+    if (user.status.toLowerCase() != 'active') {
+      return AuthResponse(
+        success: false,
+        message: 'Your account is currently inactive. Please contact your society Chairman.',
+      );
+    }
+
+    if (user.role != UserRole.admin) {
+      final soc = await Society.db.findById(session, user.societyId);
+      final socStatus = soc?.subscriptionStatus.toLowerCase();
+      if (socStatus == 'suspended' || socStatus == 'archived') {
+        return AuthResponse(
+          success: false,
+          message: 'This society subscription is $socStatus. Please contact support.',
+        );
+      }
     }
 
     // 7. Ensure Serverpod AuthUser exists and link to SocietyUser

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/core.dart';
 import '../../../../services/society_state.dart';
 import '../../../amenities/amenity_booking_screen.dart';
+import '../../../community/parking_and_staff_screen.dart';
 import '../../../documents/document_vault_screen.dart';
 import '../../../polling/polling_screen.dart';
 import '../modals/pre_approve_visitor_modal.dart';
@@ -80,14 +81,15 @@ class ResidentQuickActions extends StatelessWidget {
               crossAxisSpacing: AppSpacing.sm,
               childAspectRatio: childAspectRatio,
               children: [
-                _buildTile(
-                  context,
-                  icon: Icons.qr_code_2_rounded,
-                  title: 'Pre-Approve',
-                  subtitle: 'Guest / Cab Pass',
-                  color: AppColors.primaryNavy,
-                  onTap: () => showPreApproveVisitorModal(context, state),
-                ),
+                if (state.isModuleEnabled('gateBell'))
+                  _buildTile(
+                    context,
+                    icon: Icons.qr_code_2_rounded,
+                    title: 'Pre-Approve',
+                    subtitle: 'Guest / Cab Pass',
+                    color: AppColors.primaryNavy,
+                    onTap: () => showPreApproveVisitorModal(context, state),
+                  ),
                 _buildTile(
                   context,
                   icon: Icons.sports_tennis_rounded,
@@ -115,26 +117,50 @@ class ResidentQuickActions extends StatelessWidget {
                   color: const Color(0xFFD97706),
                   onTap: () => showRaiseComplaintModal(context, state),
                 ),
+                if (state.isModuleEnabled('polling'))
+                  _buildTile(
+                    context,
+                    icon: Icons.how_to_vote_rounded,
+                    title: 'Voting & Polls',
+                    subtitle: '1 Flat = 1 Vote',
+                    color: AppColors.info,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (ctx) => PollingScreen(state: state)),
+                    ),
+                  ),
+                if (state.isModuleEnabled('documents'))
+                  _buildTile(
+                    context,
+                    icon: Icons.folder_shared_rounded,
+                    title: 'Document Vault',
+                    subtitle: 'Bye-Laws & MOM',
+                    color: const Color(0xFF059669),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (ctx) => DocumentVaultScreen(state: state)),
+                    ),
+                  ),
                 _buildTile(
                   context,
-                  icon: Icons.how_to_vote_rounded,
-                  title: 'Voting & Polls',
-                  subtitle: '1 Flat = 1 Vote',
-                  color: AppColors.info,
+                  icon: Icons.directions_car_outlined,
+                  title: 'Parking Pass',
+                  subtitle: 'Vehicles & Slots',
+                  color: const Color(0xFF0284C7),
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (ctx) => PollingScreen(state: state)),
+                    MaterialPageRoute(builder: (ctx) => ParkingAndStaffScreen(state: state, initialTab: 0)),
                   ),
                 ),
                 _buildTile(
                   context,
-                  icon: Icons.folder_shared_rounded,
-                  title: 'Document Vault',
-                  subtitle: 'Bye-Laws & MOM',
-                  color: const Color(0xFF059669),
+                  icon: Icons.badge_outlined,
+                  title: 'Domestic Staff',
+                  subtitle: 'Maid / Driver Alerts',
+                  color: const Color(0xFFDB2777),
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (ctx) => DocumentVaultScreen(state: state)),
+                    MaterialPageRoute(builder: (ctx) => ParkingAndStaffScreen(state: state, initialTab: 1)),
                   ),
                 ),
               ],

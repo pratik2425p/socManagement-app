@@ -1,4 +1,5 @@
 import 'package:serverpod/serverpod.dart';
+import '../core/auth_context.dart';
 import '../generated/protocol.dart';
 import '../notifications/fcm_service.dart';
 
@@ -9,18 +10,24 @@ class MaintenanceEndpoint extends Endpoint {
     int societyId, {
     String? flatNumber,
   }) async {
+    final auth = await AuthContext.require(session);
+    auth.requireSociety(societyId);
+    final effectiveFlat = auth.isCommittee ? flatNumber : auth.flatNumber;
     return await MaintenanceBill.db.find(
       session,
       where: (t) =>
           t.societyId.equals(societyId) &
-          (flatNumber != null ? t.flatNumber.equals(flatNumber) : Constant.bool(true)),
+          (effectiveFlat != null ? t.flatNumber.equals(effectiveFlat) : Constant.bool(true)),
       orderBy: (t) => t.dueDate,
       orderDescending: true,
     );
   }
 
-  /// Generate/Create a maintenance bill
+  /// Generate/Create a maintenance bill (Accountant / Chairman / Admin)
   Future<MaintenanceBill> createBill(Session session, MaintenanceBill bill) async {
+    final auth = await AuthContext.require(session);
+    auth.requireRole({UserRole.accountant, UserRole.chairman, UserRole.admin});
+    bill.societyId = auth.societyId;
     final created = await MaintenanceBill.db.insertRow(session, bill);
 
     await FcmService.sendToFlat(
@@ -38,6 +45,8 @@ class MaintenanceEndpoint extends Endpoint {
 
   /// Record a payment against maintenance & auto-reconcile to General Ledger
   Future<PaymentRecord> recordPayment(Session session, PaymentRecord payment) async {
+    final auth = await AuthContext.require(session);
+    payment.societyId = auth.societyId;
     final recorded = await PaymentRecord.db.insertRow(session, payment);
 
     // Update bill status if billId exists

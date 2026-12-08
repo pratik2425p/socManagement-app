@@ -8,6 +8,7 @@ workspace:
   - society_client
   - society_server
   - society_flutter
+  - society_guard_flutter
 
 dependency_overrides:
   archive: ^4.1.0

@@ -10,6 +10,7 @@ class SosEndpoint extends Endpoint {
   /// dispatches high-priority push notifications to all society members.
   Future<SosAlert> raiseSosAlert(Session session, SosAlert alert) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'sos');
 
     alert.societyId = auth.societyId;
     alert.raisedByName = auth.userName;
@@ -68,6 +69,7 @@ class SosEndpoint extends Endpoint {
   /// Get active / un-resolved emergency alerts for guards & chairman.
   Future<List<SosAlert>> getActiveSosAlerts(Session session) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'sos');
 
     return await SosAlert.db.find(
       session,
@@ -86,6 +88,7 @@ class SosEndpoint extends Endpoint {
     String acknowledgedByName,
   ) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'sos');
     final alert = await SosAlert.db.findById(session, alertId);
     if (alert == null || alert.societyId != auth.societyId) return null;
 
@@ -118,6 +121,7 @@ class SosEndpoint extends Endpoint {
     String resolutionNotes,
   ) async {
     final auth = await AuthContext.require(session);
+    await auth.requireModule(session, 'sos');
     final alert = await SosAlert.db.findById(session, alertId);
     if (alert == null || alert.societyId != auth.societyId) return null;
 
