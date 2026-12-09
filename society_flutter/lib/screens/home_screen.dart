@@ -11,6 +11,7 @@ import 'dashboard/resident_dashboard.dart';
 import 'dashboard/saas_admin_dashboard.dart';
 import 'documents/document_vault_screen.dart';
 import 'home/home_nav_config.dart';
+import 'onboarding/member_invitations_screen.dart';
 import 'polling/polling_screen.dart';
 import 'profile/user_management_sheet.dart';
 import 'saas/super_admin_portal_screen.dart';
@@ -66,10 +67,22 @@ class _HomeScreenState extends State<HomeScreen> {
         };
 
       case UserRole.chairman:
+        return switch (index) {
+          1 => MemberInvitationsScreen(
+              state: state,
+              initialFilter: 'Committee',
+              defaultRole: UserRole.committee,
+            ),
+          2 => PollingScreen(state: state),
+          3 => DocumentVaultScreen(state: state),
+          _ => ChairmanDashboard(state: state),
+        };
+
       case UserRole.committee:
         return switch (index) {
-          1 => PollingScreen(state: state),
-          2 => DocumentVaultScreen(state: state),
+          1 => ResidentDashboard(state: state),
+          2 => PollingScreen(state: state),
+          3 => DocumentVaultScreen(state: state),
           _ => ChairmanDashboard(state: state),
         };
 

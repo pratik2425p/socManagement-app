@@ -9,18 +9,26 @@ import 'accept_invitation_screen.dart';
 /// Redesigned Member Invitations Engine & Code Generator (<280 lines)
 class MemberInvitationsScreen extends StatefulWidget {
   final SocietyState state;
-  const MemberInvitationsScreen({super.key, required this.state});
+  final String initialFilter;
+  final UserRole defaultRole;
+  const MemberInvitationsScreen({
+    super.key,
+    required this.state,
+    this.initialFilter = 'All',
+    this.defaultRole = UserRole.resident,
+  });
 
   @override
   State<MemberInvitationsScreen> createState() => _MemberInvitationsScreenState();
 }
 
 class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
-  String _filter = 'All';
+  late String _filter;
 
   @override
   void initState() {
     super.initState();
+    _filter = widget.initialFilter;
     widget.state.refreshInvitations();
   }
 
@@ -29,7 +37,7 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
-    UserRole selectedRole = UserRole.resident;
+    UserRole selectedRole = widget.defaultRole;
 
     showDialog(
       context: context,
@@ -104,13 +112,15 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
                   phone: phoneCtrl.text.trim(),
                   email: emailCtrl.text.trim().isNotEmpty ? emailCtrl.text.trim() : null,
                   role: selectedRole,
-                  occupancyType: 'owner',
+                  occupancyType: selectedRole == UserRole.committee ? 'committee_member' : 'owner',
                 );
 
                 if (ctx.mounted) {
                   Navigator.pop(ctx);
                   if (invite != null) {
                     AppSnackbar.showSuccess(ctx, 'Invitation created! Code: ${invite.inviteCode}');
+                  } else {
+                    AppSnackbar.showError(ctx, 'Could not create invitation. Check details & try again.');
                   }
                 }
               },
@@ -132,7 +142,11 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
     final filteredInvites = allInvites.where((i) {
       if (_filter == 'Pending') return i.status == 'pending';
       if (_filter == 'Accepted') return i.status == 'accepted';
-      if (_filter == 'Committee') return i.occupancyType == 'committee_member' || i.role == UserRole.chairman;
+      if (_filter == 'Committee') {
+        return i.occupancyType == 'committee_member' ||
+            i.role == UserRole.committee ||
+            i.role == UserRole.chairman;
+      }
       if (_filter == 'Staff') return i.role == UserRole.guard || i.role == UserRole.accountant;
       return true;
     }).toList();

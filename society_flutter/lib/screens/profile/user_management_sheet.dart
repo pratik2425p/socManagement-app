@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:society_client/society_client.dart';
 import '../../core/core.dart';
@@ -12,7 +11,7 @@ void showUserManagementSheet(BuildContext context, SocietyState state) {
   AppBottomSheet.show(
     context: context,
     title: 'User Profile & Community',
-    subtitle: kReleaseMode ? 'Account' : 'Account and test users',
+    subtitle: 'Account & society directory',
     isScrollControlled: true,
     child: _UserManagementContent(state: state),
   );
@@ -76,10 +75,35 @@ class _UserManagementContentState extends State<_UserManagementContent> {
           currentFlat: state.currentFlat,
           currentRole: state.currentRole,
         ),
-        AppSpacing.vGapXl,
+        AppSpacing.vGapMd,
 
-        // 2. Dev-Only User Management (Hidden in Release Builds)
-        if (!kReleaseMode) ...[
+        // 1b. Dual-role View Switcher (Committee / Chairman / Accountant <-> Resident My Flat)
+        if (activeUser != null &&
+            (activeUser.role == UserRole.committee ||
+                activeUser.role == UserRole.chairman ||
+                activeUser.role == UserRole.accountant)) ...[
+          AppButton.outline(
+            label: state.currentRole == UserRole.resident
+                ? 'Switch to ${_getRoleDisplayName(activeUser.role)} View'
+                : 'Switch to Resident View (My Flat)',
+            icon: state.currentRole == UserRole.resident
+                ? Icons.admin_panel_settings_outlined
+                : Icons.apartment_rounded,
+            isFullWidth: true,
+            onPressed: () {
+              final nextRole = state.currentRole == UserRole.resident
+                  ? activeUser.role
+                  : UserRole.resident;
+              state.setRole(nextRole);
+              Navigator.pop(context);
+            },
+          ),
+          AppSpacing.vGapMd,
+        ],
+
+        // 2. Role-Gated User Management (Chairman & Admin only)
+        if (state.currentRole == UserRole.chairman ||
+            state.currentRole == UserRole.admin) ...[
           AppButton.secondary(
             label: 'Add user',
             icon: Icons.person_add_alt_1_rounded,
@@ -90,7 +114,7 @@ class _UserManagementContentState extends State<_UserManagementContent> {
         ],
 
         AppButton.outline(
-          label: 'Have Invitation Code? Accept & Join Flat',
+          label: 'Accept Invitation Code',
           icon: Icons.vpn_key_rounded,
           isFullWidth: true,
           onPressed: () {
