@@ -56,6 +56,13 @@ class SocietyState extends ChangeNotifier {
   List<SocietyUser> get users => _users;
   Society? get currentSociety => _currentSociety;
 
+  bool get isCaAuditor => _activeUser?.email.startsWith('ca-auditor:') ?? false;
+  DateTime? get caAccessExpiresAt {
+    final email = _activeUser?.email ?? '';
+    if (!email.startsWith('ca-auditor:')) return null;
+    return DateTime.tryParse(email.substring('ca-auditor:'.length));
+  }
+
   SocietyState({
     SocietyDataSource? dataSource,
     Client? client,

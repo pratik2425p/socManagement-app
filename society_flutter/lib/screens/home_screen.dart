@@ -4,6 +4,7 @@ import 'package:society_client/society_client.dart';
 import '../core/core.dart';
 import '../services/society_state.dart';
 import 'amenities/amenity_booking_screen.dart';
+import 'audit/society_reports_screen.dart';
 import 'dashboard/accountant_dashboard.dart';
 import 'dashboard/chairman_dashboard.dart';
 import 'dashboard/guard_dashboard.dart';
@@ -57,6 +58,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildBodyForRole(UserRole role, int index) {
     final state = widget.state;
+    if (state.isCaAuditor) {
+      return switch (index) {
+        1 => AccountantLedgerScreen(state: state),
+        _ => SocietyReportsScreen(state: state),
+      };
+    }
     switch (role) {
       case UserRole.resident:
         return switch (index) {
@@ -236,7 +243,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isWide = context.isWide;
-    final navItems = HomeNavConfig.getNavItemsForRole(state.currentRole);
+    final navItems = state.isCaAuditor
+        ? HomeNavConfig.getCaNavItems()
+        : HomeNavConfig.getNavItemsForRole(state.currentRole);
     final safeIndex = _currentIndex < navItems.length ? _currentIndex : 0;
     final hasNav = navItems.length > 1;
     final body = _buildBodyForRole(state.currentRole, safeIndex);

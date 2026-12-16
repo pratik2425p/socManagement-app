@@ -290,6 +290,18 @@ class AuthEndpoint extends Endpoint {
       );
     }
 
+    if (user.email.startsWith('ca-auditor:')) {
+      final rawExp = user.email.substring('ca-auditor:'.length);
+      final expiresAt = DateTime.tryParse(rawExp);
+      if (expiresAt != null && DateTime.now().isAfter(expiresAt)) {
+        return AuthResponse(
+          success: false,
+          message:
+              'CA Auditor access expired on ${expiresAt.day}/${expiresAt.month}/${expiresAt.year}. Please ask the society Chairman to renew.',
+        );
+      }
+    }
+
     if (user.role != UserRole.admin) {
       final soc = await Society.db.findById(session, user.societyId);
       final socStatus = soc?.subscriptionStatus.toLowerCase();
@@ -361,6 +373,165 @@ class AuthEndpoint extends Endpoint {
       method: 'password',
       auditAction: 'SUPER_ADMIN_LOGIN',
       auditDescription: 'Super Admin $expectedEmail signed in.',
+    );
+  }
+
+  /// Chairman/Admin grants time-bound read-only CA/Auditor portal access.
+  Future<AuthResponse> grantCaAccess(
+    Session session,
+    String caName,
+    String caPhone,
+    int validDays,
+  ) async {
+    final auth = await AuthContext.require(session);
+    auth.requireRole({UserRole.chairman, UserRole.admin});
+
+    final cleanPhone = caPhone.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleanPhone.length < 10) {
+      return AuthResponse(
+        success: false,
+        message: 'Enter a valid 10-digit mobile number for the CA.',
+      );
+    }
+    final normalizedPhone = cleanPhone.length > 10
+        ? cleanPhone.substring(cleanPhone.length - 10)
+        : cleanPhone;
+
+    final days = validDays.clamp(1, 365);
+    final expiresAt = DateTime.now().add(Duration(days: days));
+    final caTag = 'ca-auditor:${expiresAt.toIso8601String()}';
+
+    var user = await SocietyUser.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.societyId.equals(auth.societyId) & t.phone.equals(normalizedPhone),
+    );
+
+    if (user == null) {
+      user = await SocietyUser.db.insertRow(
+        session,
+        SocietyUser(
+          societyId: auth.societyId,
+          fullName: '${caName.trim()} (CA)',
+          phone: normalizedPhone,
+          email: caTag,
+          role: UserRole.accountant,
+          flatNumber: 'AUDITOR',
+          status: 'active',
+          createdAt: DateTime.now(),
+        ),
+      );
+    } else {
+      user.fullName = '${caName.trim()} (CA)';
+      user.email = caTag;
+      user.role = UserRole.accountant;
+      user.flatNumber = 'AUDITOR';
+      user.status = 'active';
+      user = await SocietyUser.db.updateRow(session, user);
+    }
+
+    await AuditService.record(
+      session,
+      societyId: auth.societyId,
+      category: AuditCategory.financial,
+      action: 'CA_ACCESS_GRANTED',
+      actorId: auth.userId,
+      actorName: auth.userName,
+      actorRole: auth.role,
+      target: normalizedPhone,
+      description:
+          'Granted time-bound CA/Auditor access to ${caName.trim()} for $days day(s) (until ${expiresAt.day}/${expiresAt.month}/${expiresAt.year}).',
+    );
+
+    return AuthResponse(
+      success: true,
+      user: user,
+      message:
+          'CA access granted until ${expiresAt.day}/${expiresAt.month}/${expiresAt.year}.',
+    );
+  }
+
+  /// Resident self-onboarding via single society join code (e.g. SOC-1).
+  Future<AuthResponse> joinSocietyByCode(
+    Session session,
+    String societyCode,
+    String flatNumber,
+    String fullName,
+    String phone,
+  ) async {
+    final cleanCode = societyCode.trim().toUpperCase();
+    final cleanPhone = phone.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleanPhone.length < 10 || flatNumber.trim().isEmpty || fullName.trim().isEmpty) {
+      return AuthResponse(
+        success: false,
+        message: 'Enter valid flat number, full name, and 10-digit mobile number.',
+      );
+    }
+    final normalizedPhone = cleanPhone.length > 10
+        ? cleanPhone.substring(cleanPhone.length - 10)
+        : cleanPhone;
+
+    Society? society;
+    if (cleanCode.startsWith('SOC-')) {
+      final id = int.tryParse(cleanCode.substring(4));
+      if (id != null) {
+        society = await Society.db.findById(session, id);
+      }
+    }
+    society ??= await Society.db.findFirstRow(
+      session,
+      where: (t) => t.registrationNumber.equals(cleanCode),
+    );
+
+    if (society == null) {
+      return AuthResponse(
+        success: false,
+        message: 'Invalid society join code ($cleanCode).',
+      );
+    }
+
+    final existingUser = await SocietyUser.db.findFirstRow(
+      session,
+      where: (t) => t.phone.equals(normalizedPhone),
+    );
+    if (existingUser != null) {
+      return AuthResponse(
+        success: false,
+        message: 'This mobile number is already registered. Please sign in with OTP.',
+      );
+    }
+
+    final user = await SocietyUser.db.insertRow(
+      session,
+      SocietyUser(
+        societyId: society.id!,
+        fullName: fullName.trim(),
+        phone: normalizedPhone,
+        email: '',
+        role: UserRole.resident,
+        flatNumber: flatNumber.trim().toUpperCase(),
+        status: 'pending',
+        createdAt: DateTime.now(),
+      ),
+    );
+
+    await AuditService.record(
+      session,
+      societyId: society.id!,
+      category: AuditCategory.memberFlat,
+      action: 'SOCIETY_JOIN_LINK_USED',
+      actorId: user.id,
+      actorName: user.fullName,
+      actorRole: user.role,
+      target: user.flatNumber ?? '',
+      description:
+          '${user.fullName} requested access to ${society.name} (Flat ${user.flatNumber}) via society join code $cleanCode (pending Chairman approval).',
+    );
+
+    return AuthResponse(
+      success: true,
+      message:
+          'Join request submitted for ${society.name} (Flat ${user.flatNumber}). Ask your Chairman to approve your account, then sign in with OTP.',
     );
   }
 

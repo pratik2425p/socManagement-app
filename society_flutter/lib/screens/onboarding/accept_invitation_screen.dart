@@ -23,21 +23,31 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _codeCtrl;
   late final TextEditingController _phoneCtrl;
+  final _flatCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController();
 
   bool _isVerifying = false;
   String? _errorMessage;
+
+  bool get _isSocietyWideCode =>
+      _codeCtrl.text.trim().toUpperCase().startsWith('SOC-');
 
   @override
   void initState() {
     super.initState();
     _codeCtrl = TextEditingController(text: widget.initialInviteCode ?? '');
     _phoneCtrl = TextEditingController(text: widget.initialPhone ?? '');
+    _codeCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     _codeCtrl.dispose();
     _phoneCtrl.dispose();
+    _flatCtrl.dispose();
+    _nameCtrl.dispose();
     super.dispose();
   }
 
@@ -48,6 +58,36 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
       _isVerifying = true;
       _errorMessage = null;
     });
+
+    if (_isSocietyWideCode) {
+      try {
+        final res = await widget.state.client.auth.joinSocietyByCode(
+          _codeCtrl.text.trim(),
+          _flatCtrl.text.trim(),
+          _nameCtrl.text.trim(),
+          _phoneCtrl.text.trim(),
+        );
+        if (!mounted) return;
+        setState(() => _isVerifying = false);
+        if (res.success) {
+          AppSnackbar.showSuccess(
+            context,
+            res.message ?? 'Join request submitted! Ask your Chairman to approve, then sign in with OTP.',
+          );
+          Navigator.pop(context);
+        } else {
+          setState(() => _errorMessage = res.message ?? 'Could not join society.');
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() {
+            _isVerifying = false;
+            _errorMessage = 'Join failed: $e';
+          });
+        }
+      }
+      return;
+    }
 
     final user = await widget.state.acceptMemberInvitation(
       inviteCode: _codeCtrl.text.trim(),
@@ -147,8 +187,8 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
 
               AppTextField(
                 controller: _codeCtrl,
-                label: '6-Character Invitation Code *',
-                hint: 'e.g. SAM789',
+                label: 'Invitation or Society Code (e.g. INV-... or SOC-1) *',
+                hint: 'e.g. INV-101-1234 or SOC-1',
                 prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return 'Please enter invite code';
@@ -156,6 +196,28 @@ class _AcceptInvitationScreenState extends State<AcceptInvitationScreen> {
                   return null;
                 },
               ),
+              if (_isSocietyWideCode) ...[
+                AppSpacing.vGapLg,
+                AppTextField(
+                  controller: _flatCtrl,
+                  label: 'Your Flat Number *',
+                  hint: 'e.g. A-101',
+                  prefixIcon: const Icon(Icons.home_outlined, size: 20),
+                  validator: (v) => _isSocietyWideCode && (v == null || v.trim().isEmpty)
+                      ? 'Please enter your flat number'
+                      : null,
+                ),
+                AppSpacing.vGapLg,
+                AppTextField(
+                  controller: _nameCtrl,
+                  label: 'Your Full Name *',
+                  hint: 'e.g. Ramesh Kadam',
+                  prefixIcon: const Icon(Icons.person_outline, size: 20),
+                  validator: (v) => _isSocietyWideCode && (v == null || v.trim().isEmpty)
+                      ? 'Please enter your full name'
+                      : null,
+                ),
+              ],
               AppSpacing.vGapLg,
 
               AppTextField(

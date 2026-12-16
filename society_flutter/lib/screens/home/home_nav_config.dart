@@ -20,6 +20,13 @@ class HomeNavConfig {
     }
   }
 
+  static List<BottomNavigationBarItem> getCaNavItems() {
+    return const [
+      BottomNavigationBarItem(icon: Icon(Icons.assessment_outlined), activeIcon: Icon(Icons.assessment_rounded), label: 'CA Reports'),
+      BottomNavigationBarItem(icon: Icon(Icons.menu_book_outlined), activeIcon: Icon(Icons.menu_book_rounded), label: 'Ledger'),
+    ];
+  }
+
   /// Every item here must map to a distinct screen in `HomeScreen._buildBodyForRole`.
   /// Roles with a single screen return one item, and the bottom bar is hidden.
   static List<BottomNavigationBarItem> getNavItemsForRole(UserRole role) {

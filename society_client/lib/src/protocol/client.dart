@@ -326,6 +326,38 @@ class EndpointAuth extends _i1.EndpointRef {
     },
   );
 
+  /// Chairman/Admin grants time-bound read-only CA/Auditor access.
+  _i2.Future<_i12.AuthResponse> grantCaAccess(
+    String caName,
+    String caPhone,
+    int validDays,
+  ) => caller.callServerEndpoint<_i12.AuthResponse>(
+    'auth',
+    'grantCaAccess',
+    {
+      'caName': caName,
+      'caPhone': caPhone,
+      'validDays': validDays,
+    },
+  );
+
+  /// Resident self-onboarding via single society join code (e.g. SOC-1).
+  _i2.Future<_i12.AuthResponse> joinSocietyByCode(
+    String societyCode,
+    String flatNumber,
+    String fullName,
+    String phone,
+  ) => caller.callServerEndpoint<_i12.AuthResponse>(
+    'auth',
+    'joinSocietyByCode',
+    {
+      'societyCode': societyCode,
+      'flatNumber': flatNumber,
+      'fullName': fullName,
+      'phone': phone,
+    },
+  );
+
   /// Sign out current device and revoke session tokens.
   _i2.Future<bool> signOut() => caller.callServerEndpoint<bool>(
     'auth',

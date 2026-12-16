@@ -18,6 +18,8 @@ auth:
   - sendOtp:
   - verifyOtp:
   - loginSuperAdmin:
+  - grantCaAccess:
+  - joinSocietyByCode:
   - signOut:
 emailIdp:
   - login:

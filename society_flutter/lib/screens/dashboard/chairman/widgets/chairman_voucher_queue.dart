@@ -173,33 +173,83 @@ class ChairmanVoucherQueue extends StatelessWidget {
                     voucher.description,
                     style: const TextStyle(fontSize: 12, height: 1.3),
                   ),
-                  const Divider(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      PressScale(
-                        child: AppButton.outline(
-                          label: 'Reject with Remarks',
-                          height: 36,
-                          onPressed: () => _showRejectDialog(context, voucher),
-                        ),
-                      ),
-                      AppSpacing.hGapSm,
-                      PressScale(
-                        child: AppButton.secondary(
-                          label: 'Approve Expense',
-                          icon: Icons.check,
-                          height: 36,
-                          onPressed: () {
-                            state.approveVoucher(voucher.id!);
-                            AppSnackbar.showSuccess(
-                              context,
-                              'Voucher ${voucher.voucherNumber} approved! Forwarded to Accountant for Ledger posting.',
-                            );
-                          },
-                        ),
-                      ),
-                    ],
+                  Builder(
+                    builder: (context) {
+                      final step1Log = state.auditLogs.where(
+                        (l) => l.action == 'VOUCHER_STEP1_VERIFIED' && l.target == voucher.voucherNumber,
+                      ).firstOrNull;
+                      final isStep1Done = step1Log != null;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppSpacing.vGapSm,
+                          AppStatusChip(
+                            label: isStep1Done
+                                ? 'Step 1 Verified by ${step1Log.actorName}'
+                                : 'Step 1: Pending Initial Review',
+                            variant: isStep1Done ? AppStatusVariant.success : AppStatusVariant.warning,
+                          ),
+                          const Divider(height: 18),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: PressScale(
+                                  child: AppButton.outline(
+                                    label: 'Reject',
+                                    height: 36,
+                                    onPressed: () => _showRejectDialog(context, voucher),
+                                  ),
+                                ),
+                              ),
+                              AppSpacing.hGapSm,
+                              if (!isStep1Done)
+                                Expanded(
+                                  child: PressScale(
+                                    child: AppButton.primary(
+                                      label: 'Step 1: Verify',
+                                      icon: Icons.verified_outlined,
+                                      height: 36,
+                                      onPressed: () async {
+                                        await state.recordAuditEvent(
+                                          category: AuditCategory.financial,
+                                          action: 'VOUCHER_STEP1_VERIFIED',
+                                          target: voucher.voucherNumber,
+                                          description: 'Step 1 review completed for ${voucher.title} (₹${voucher.amount.toStringAsFixed(0)}).',
+                                        );
+                                        if (context.mounted) {
+                                          AppSnackbar.showSuccess(
+                                            context,
+                                            'Step 1 verified! Ready for Chairman final approval.',
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                )
+                              else
+                                Expanded(
+                                  child: PressScale(
+                                    child: AppButton.secondary(
+                                      label: 'Step 2: Approve',
+                                      icon: Icons.check,
+                                      height: 36,
+                                      onPressed: () {
+                                        state.approveVoucher(voucher.id!);
+                                        AppSnackbar.showSuccess(
+                                          context,
+                                          'Voucher ${voucher.voucherNumber} approved! Forwarded to Accountant for Ledger posting.',
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),

@@ -32,6 +32,157 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
     widget.state.refreshInvitations();
   }
 
+  void _showGrantCaDialog() {
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    int validDays = 15;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Grant CA / Auditor Access'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Give your Chartered Accountant time-bound read-only access to I&E, Balance Sheet, Tally XML & TDS.',
+                  style: TextStyle(fontSize: 12),
+                ),
+                AppSpacing.vGapMd,
+                AppTextField(
+                  controller: nameCtrl,
+                  label: 'CA / Auditor Name *',
+                  hint: 'e.g. CA Rajesh Kulkarni',
+                ),
+                AppSpacing.vGapMd,
+                AppTextField(
+                  controller: phoneCtrl,
+                  label: 'CA Mobile Number *',
+                  hint: 'e.g. 9822334455',
+                  keyboardType: TextInputType.phone,
+                ),
+                AppSpacing.vGapMd,
+                DropdownButtonFormField<int>(
+                  initialValue: validDays,
+                  decoration: InputDecoration(
+                    labelText: 'Access Validity',
+                    border: OutlineInputBorder(borderRadius: AppRadii.borderMd),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 7, child: Text('7 Days')),
+                    DropdownMenuItem(value: 15, child: Text('15 Days')),
+                    DropdownMenuItem(value: 30, child: Text('30 Days')),
+                    DropdownMenuItem(value: 90, child: Text('90 Days (Audit Quarter)')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => validDays = v);
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                if (nameCtrl.text.trim().isEmpty || phoneCtrl.text.trim().length < 10) return;
+                Navigator.pop(ctx);
+                try {
+                  final res = await widget.state.client.auth.grantCaAccess(
+                    nameCtrl.text.trim(),
+                    phoneCtrl.text.trim(),
+                    validDays,
+                  );
+                  await widget.state.refreshUsers();
+                  if (mounted) {
+                    if (res.success) {
+                      AppSnackbar.showSuccess(context, res.message ?? 'CA access granted!');
+                    } else {
+                      AppSnackbar.showError(context, res.message ?? 'Could not grant CA access.');
+                    }
+                  }
+                } catch (e) {
+                  if (mounted) AppSnackbar.showError(context, 'Failed: $e');
+                }
+              },
+              child: const Text('Grant Access'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showBulkPasteDialog() {
+    final pasteCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Bulk Paste from Excel / CSV'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Paste one member per line: Flat, Name, Phone (tab or comma separated).',
+                style: TextStyle(fontSize: 12),
+              ),
+              AppSpacing.vGapMd,
+              TextField(
+                controller: pasteCtrl,
+                maxLines: 6,
+                decoration: InputDecoration(
+                  hintText: 'A-101, Ramesh Kadam, 9822334455\nA-102, Priya Joshi, 9822334466',
+                  border: OutlineInputBorder(borderRadius: AppRadii.borderMd),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              final lines = pasteCtrl.text
+                  .split('\n')
+                  .map((l) => l.trim())
+                  .where((l) => l.isNotEmpty)
+                  .toList();
+              Navigator.pop(ctx);
+              int created = 0;
+              for (final line in lines) {
+                final parts = line.contains('\t')
+                    ? line.split('\t')
+                    : line.split(',');
+                if (parts.length < 3) continue;
+                final flat = parts[0].trim().toUpperCase();
+                final name = parts[1].trim();
+                final phone = parts[2].trim();
+                if (flat.isEmpty || name.isEmpty || phone.length < 10) continue;
+                final inv = await widget.state.sendInvitation(
+                  flatNumber: flat,
+                  inviteeName: name,
+                  phone: phone,
+                  role: widget.defaultRole,
+                  occupancyType: widget.defaultRole == UserRole.committee
+                      ? 'committee_member'
+                      : 'owner',
+                );
+                if (inv != null) created++;
+              }
+              if (mounted) {
+                AppSnackbar.showSuccess(context, 'Created $created invitation code(s)!');
+              }
+            },
+            child: const Text('Generate Invites'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showSingleInviteDialog() {
     final flatCtrl = TextEditingController();
     final nameCtrl = TextEditingController();
@@ -210,6 +361,71 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
             ),
             AppSpacing.vGapLg,
 
+            // Society-Wide WhatsApp Join Link + CA Access
+            AppCard(
+              color: AppColors.primaryContainer.withValues(alpha: 0.45),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.link_rounded, color: AppColors.primaryNavy, size: 20),
+                      AppSpacing.hGapSm,
+                      Expanded(
+                        child: Text(
+                          'Society Group Join Code: SOC-${state.currentSocietyId}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Share once in your society WhatsApp group so flat owners can self-onboard.',
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                  ),
+                  AppSpacing.vGapSm,
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      AppButton.outline(
+                        label: 'Copy Join Code',
+                        icon: Icons.copy_rounded,
+                        height: 34,
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: 'SOC-${state.currentSocietyId}'));
+                          AppSnackbar.showSuccess(context, 'Copied SOC-${state.currentSocietyId}!');
+                        },
+                      ),
+                      AppButton.secondary(
+                        label: 'Share WhatsApp',
+                        icon: Icons.share_rounded,
+                        height: 34,
+                        onPressed: () async {
+                          final code = 'SOC-${state.currentSocietyId}';
+                          final msg =
+                              'Welcome to ${state.societyName} on SocietyOS!\n'
+                              'Tap "Accept Invitation Code" in the app and enter Society Code: $code along with your Flat Number & Mobile Number.';
+                          final uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}');
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        },
+                      ),
+                      AppButton.outline(
+                        label: 'CA Access',
+                        icon: Icons.account_balance_outlined,
+                        height: 34,
+                        onPressed: _showGrantCaDialog,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            AppSpacing.vGapMd,
+
             // Action Buttons
             Row(
               children: [
@@ -218,6 +434,14 @@ class _MemberInvitationsScreenState extends State<MemberInvitationsScreen> {
                     label: 'Add Invite',
                     icon: Icons.add_rounded,
                     onPressed: _showSingleInviteDialog,
+                  ),
+                ),
+                AppSpacing.hGapSm,
+                Expanded(
+                  child: AppButton.outline(
+                    label: 'Bulk Paste',
+                    icon: Icons.table_rows_outlined,
+                    onPressed: _showBulkPasteDialog,
                   ),
                 ),
                 AppSpacing.hGapSm,

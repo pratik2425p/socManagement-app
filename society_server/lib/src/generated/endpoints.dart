@@ -636,6 +636,73 @@ class Endpoints extends _i1.EndpointDispatch {
                 params['password'],
               ),
         ),
+        'grantCaAccess': _i1.MethodConnector(
+          name: 'grantCaAccess',
+          params: {
+            'caName': _i1.ParameterDescription(
+              name: 'caName',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'caPhone': _i1.ParameterDescription(
+              name: 'caPhone',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'validDays': _i1.ParameterDescription(
+              name: 'validDays',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['auth'] as _i5.AuthEndpoint).grantCaAccess(
+                session,
+                params['caName'],
+                params['caPhone'],
+                params['validDays'],
+              ),
+        ),
+        'joinSocietyByCode': _i1.MethodConnector(
+          name: 'joinSocietyByCode',
+          params: {
+            'societyCode': _i1.ParameterDescription(
+              name: 'societyCode',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'flatNumber': _i1.ParameterDescription(
+              name: 'flatNumber',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'fullName': _i1.ParameterDescription(
+              name: 'fullName',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'phone': _i1.ParameterDescription(
+              name: 'phone',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['auth'] as _i5.AuthEndpoint).joinSocietyByCode(
+                session,
+                params['societyCode'],
+                params['flatNumber'],
+                params['fullName'],
+                params['phone'],
+              ),
+        ),
         'signOut': _i1.MethodConnector(
           name: 'signOut',
           params: {},
